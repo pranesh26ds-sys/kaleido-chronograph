@@ -236,7 +236,15 @@ export class Renderer {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`${state.bpm ?? 96} BPM · ${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+    const timeSuffix =
+      typeof state.timeRemaining === 'number'
+        ? ` · ${Math.ceil(state.timeRemaining)}s`
+        : '';
+    ctx.fillText(
+      `${state.bpm ?? 96} BPM${timeSuffix} · ${this.width}×${this.height} @ ${state.fps} FPS`,
+      cx,
+      cy + baseRadius + 70
+    );
 
     // Beat timing judgment feedback (PERFECT / GOOD / MISSED)
     if (state.judgmentText && state.judgmentTimer > 0) {

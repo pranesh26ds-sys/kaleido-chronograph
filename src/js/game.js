@@ -111,11 +111,23 @@ export class Game {
       syncSymmetry: 0,
       stability: 100,
       lastAction: 'Ready',
-      connections: nodes.map((node, idx) => ({
-        from: node.id,
-        to: nodes[(idx + 1) % nodes.length].id,
-      })),
+      connections: (() => {
+        const links = nodes.map((node, idx) => ({
+          from: node.id,
+          to: nodes[(idx + 1) % nodes.length].id,
+        }));
+        if (levelConfig.networkChallenges && nodes.length >= 5) {
+          for (let i = 0; i < nodes.length; i += 2) {
+            links.push({
+              from: nodes[i].id,
+              to: nodes[(i + 3) % nodes.length].id,
+            });
+          }
+        }
+        return links;
+      })(),
       networkPulses: [],
+      timeRemaining: levelConfig.timeLimit ?? null,
     };
   }
 
@@ -579,6 +591,14 @@ export class Game {
       s.warningTimer = Math.max(0, s.warningTimer - dt);
       if (s.warningTimer === 0) {
         s.warningText = '';
+      }
+    }
+
+    // Countdown timer (Level III & timed levels)
+    if (typeof s.timeRemaining === 'number' && s.timeRemaining > 0) {
+      s.timeRemaining = Math.max(0, s.timeRemaining - dt);
+      if (s.timeRemaining === 0 && this.stateManager.is(GameState.PLAYING)) {
+        this.stateManager.setState(GameState.DEFEAT);
       }
     }
   }
