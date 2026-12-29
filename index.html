@@ -4,365 +4,580 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090b1c">
+  <title>Neon Chrono 2.0</title>
 
-  <title>Kaleido Chronograph</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-  <link rel="stylesheet" href="src/css/style.css">
+    body {
+      font-family: Arial, sans-serif;
+      background: #050817;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .game {
+      width: 100%;
+      max-width: 500px;
+      min-height: 100vh;
+      padding: 25px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, #192b60, #050817 75%);
+    }
+
+    h1 {
+      color: #42efff;
+      font-size: 32px;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px #00dfff;
+    }
+
+    .subtitle {
+      color: #9aa9d7;
+      margin: 10px 0 25px;
+      font-size: 13px;
+    }
+
+    .stats {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 25px;
+    }
+
+    .stat {
+      text-align: center;
+      color: #9caad0;
+      font-size: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 24px;
+      color: white;
+      margin-top: 7px;
+    }
+
+    .clock {
+      width: min(75vw, 310px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 5px solid #24eaff;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle, #192b60, #080e29);
+      box-shadow: 0 0 25px #00dfff,
+        inset 0 0 30px #00dfff55;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 15px;
+      border: 2px dashed #a34cff;
+      border-radius: 50%;
+    }
+
+    .ring2 {
+      position: absolute;
+      inset: 35px;
+      border: 1px solid #ff4bd8;
+      border-radius: 50%;
+    }
+
+    .target {
+      position: absolute;
+      width: 23px;
+      height: 23px;
+      background: #ffe45c;
+      border-radius: 50%;
+      box-shadow: 0 0 20px #ffe45c;
+      z-index: 3;
+      transform: translateY(-135px);
+    }
+
+    .hand {
+      width: 5px;
+      height: 115px;
+      background: linear-gradient(#fff, #32eaff);
+      position: absolute;
+      bottom: 50%;
+      transform-origin: bottom center;
+      border-radius: 10px;
+      box-shadow: 0 0 15px #42efff;
+      z-index: 2;
+    }
+
+    .center {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #ff4bd8;
+      box-shadow: 0 0 20px #ff4bd8;
+      z-index: 4;
+    }
+
+    .message {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffe45c;
+      margin: 25px 0;
+      text-align: center;
+      min-height: 28px;
+    }
+
+    .combo {
+      color: #ff4bd8;
+      font-size: 15px;
+      margin-bottom: 15px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    button {
+      border: 1px solid #28eaff;
+      background: #142650;
+      color: white;
+      padding: 13px 20px;
+      border-radius: 9px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    button:active {
+      transform: scale(.94);
+    }
+
+    button:hover {
+      background: #00bddd;
+      color: #061024;
+      box-shadow: 0 0 15px #00dfff;
+    }
+
+    .primary {
+      background: #00d9f5;
+      color: #061024;
+    }
+
+    .instructions {
+      color: #8999c5;
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.8;
+      margin-top: 25px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: #020515ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 370px;
+      background: #111e43;
+      border: 1px solid #29eaff;
+      border-radius: 18px;
+      padding: 35px 25px;
+      text-align: center;
+      box-shadow: 0 0 35px #00dfff55;
+    }
+
+    .panel h2 {
+      color: #42efff;
+      margin-bottom: 18px;
+    }
+
+    .panel p {
+      color: #c0cbea;
+      line-height: 1.7;
+      margin-bottom: 25px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
 </head>
 
 <body>
-  <div id="game-container">
 
-    <canvas id="gameCanvas"></canvas>
+  <div class="game">
 
-    <!-- LOADING SCREEN -->
-    <section id="loading-screen" class="screen-overlay active" data-screen="loading" role="status" aria-live="polite">
+    <h1>NEON CHRONO</h1>
+    <p class="subtitle">THE ULTIMATE TIMING CHALLENGE</p>
 
-      <div class="screen-card">
-        <div class="chrono-spinner" aria-hidden="true"></div>
+    <div class="stats">
 
-        <h1 class="game-title">Kaleido Chronograph</h1>
-
-        <p id="loading-status" class="screen-subtitle">
-          Initializing...
-        </p>
-
-        <div class="progress-track">
-          <div id="progress-bar" class="progress-bar"></div>
-        </div>
-
-        <span id="loading-percent">0%</span>
-      </div>
-    </section>
-
-    <!-- MAIN MENU -->
-    <section id="menu-screen" class="screen-overlay backdrop" data-screen="menu" aria-label="Main Menu">
-
-      <!-- HOME PANEL -->
-      <div class="screen-card menu-panel active" data-menu-panel="home">
-
-        <h1 class="game-title">Kaleido Chronograph</h1>
-
-        <p class="screen-subtitle">
-          Master the rhythm of the dial
-        </p>
-
-        <div class="button-group">
-
-          <button id="btn-start" class="btn btn-primary" type="button">
-            Play
-          </button>
-
-          <button class="btn btn-secondary" type="button" data-open-panel="levels">
-            Level Selection
-          </button>
-
-          <button class="btn btn-secondary" type="button" data-open-panel="instructions">
-            Instructions
-          </button>
-
-          <button class="btn btn-secondary" type="button" data-open-panel="settings">
-            Settings
-          </button>
-
-          <button class="btn btn-ghost" type="button" data-open-panel="credits">
-            Credits
-          </button>
-
-        </div>
+      <div class="stat">
+        SCORE
+        <strong id="score">0</strong>
       </div>
 
-      <!-- LEVEL SELECTION -->
-      <div class="screen-card screen-card-wide menu-panel" data-menu-panel="levels">
-
-        <h2 class="screen-heading">Level Selection</h2>
-
-        <p class="screen-subtitle">
-          Choose an unlocked dial or unlock the next challenge
-        </p>
-
-        <div id="levels-grid" class="levels-grid"></div>
-
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">
-          Back to Menu
-        </button>
+      <div class="stat">
+        TIME
+        <strong id="time">45</strong>
       </div>
 
-      <!-- INSTRUCTIONS -->
-      <div class="screen-card menu-panel" data-menu-panel="instructions">
-
-        <h2 class="screen-heading">Tutorial &amp; Controls</h2>
-
-        <ul class="instructions-list">
-          <li>
-            <strong>Select &amp; Split:</strong>
-            Click any relay node to select it and trigger a shared split pulse.
-          </li>
-
-          <li>
-            <strong>Reposition Node:</strong>
-            Drag with the mouse, or use W / S and Q / E.
-          </li>
-
-          <li>
-            <strong>Rotate Symmetry Axis:</strong>
-            Hold A / D or Left / Right Arrow keys.
-          </li>
-
-          <li>
-            <strong>Charge &amp; Rails:</strong>
-            Press 1 / 2 / 3, Space to cycle on beat, or R to switch rails.
-          </li>
-
-          <li>
-            <strong>Beat Timing:</strong>
-            Sync actions with the pulsing hub ring for PERFECT or GOOD ratings.
-          </li>
-
-          <li>
-            <strong>Goal:</strong>
-            Reach the target sync without putting two identically charged nodes on the same rail!
-          </li>
-        </ul>
-
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">
-          Back to Menu
-        </button>
+      <div class="stat">
+        LEVEL
+        <strong id="level">1</strong>
       </div>
 
-      <!-- SETTINGS -->
-      <div class="screen-card menu-panel" data-menu-panel="settings">
-
-        <h2 class="screen-heading">Settings</h2>
-
-        <div class="settings-list">
-
-          <label class="setting-row">
-            <span>Sound Effects</span>
-            <input id="setting-sfx" type="checkbox" checked>
-          </label>
-
-          <label class="setting-row">
-            <span>Ambient Glow Effects</span>
-            <input id="setting-glow" type="checkbox" checked>
-          </label>
-
-          <label class="setting-row setting-range">
-            <span>Master Volume</span>
-            <input id="setting-volume" type="range" min="0" max="100" value="75">
-          </label>
-
-          <button id="btn-reset-progress" class="btn btn-secondary btn-small" type="button">
-            Reset Level Unlocks
-          </button>
-
-        </div>
-
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">
-          Back to Menu
-        </button>
+      <div class="stat">
+        LIVES
+        <strong id="lives">❤️❤️❤️</strong>
       </div>
 
-      <!-- CREDITS -->
-      <div class="screen-card menu-panel" data-menu-panel="credits">
-
-        <h2 class="screen-heading">Credits</h2>
-
-        <div class="credits-list">
-
-          <p>
-            <strong>Design &amp; Concept</strong><br>
-            Kaleido Chronograph Team
-          </p>
-
-          <p>
-            <strong>Graphics &amp; Engine</strong><br>
-            HTML5 Canvas &amp; Vanilla JavaScript
-          </p>
-
-          <p>
-            <strong>Inspiration</strong><br>
-            Stained-glass rose windows &amp; mechanical timepieces
-          </p>
-
-        </div>
-
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">
-          Back to Menu
-        </button>
-      </div>
-
-    </section>
-
-    <!-- GAME HUD -->
-    <div id="hud-overlay" class="hud-overlay" data-screen="playing" aria-label="Game Controls">
-
-      <div class="hud-left">
-
-        <button id="btn-pause" class="btn btn-hud" type="button">
-          Pause
-        </button>
-
-        <span id="hud-level-label" class="hud-level-label">
-          Level I · Dawn Dial
-        </span>
-
-      </div>
-
-      <div class="hud-stats" aria-label="Game Stats">
-
-        <div class="hud-stat">
-          <span class="hud-stat-label">BPM</span>
-          <span id="hud-bpm" class="hud-stat-value">96</span>
-        </div>
-
-        <div class="hud-stat hud-stat-wide">
-
-          <span class="hud-stat-label">
-            Progress <strong id="hud-sync">0%</strong>
-          </span>
-
-          <div class="hud-mini-track">
-            <div id="hud-sync-bar" class="hud-mini-fill hud-fill-sync"></div>
-          </div>
-
-        </div>
-
-        <div class="hud-stat hud-stat-wide">
-
-          <span class="hud-stat-label">
-            Stability <strong id="hud-stability">100%</strong>
-          </span>
-
-          <div class="hud-mini-track">
-            <div id="hud-stability-bar" class="hud-mini-fill hud-fill-stability"></div>
-          </div>
-
-        </div>
-
-        <div class="hud-indicator">
-          <span id="hud-sync-dot" class="hud-sync-dot" aria-hidden="true"></span>
-
-          <span id="hud-action" class="hud-action-text">
-            Ready
-          </span>
-        </div>
-
-      </div>
-
-      <div class="hud-debug">
-
-        <button id="btn-demo-victory" class="btn btn-hud btn-accent" type="button">
-          Victory
-        </button>
-
-        <button id="btn-demo-defeat" class="btn btn-hud btn-danger" type="button">
-          Defeat
-        </button>
-
-      </div>
     </div>
 
-    <!-- PAUSE SCREEN -->
-    <section id="pause-screen" class="screen-overlay backdrop" data-screen="paused" aria-label="Paused">
+    <div class="clock" id="clock">
+      <div class="ring"></div>
+      <div class="ring2"></div>
+      <div class="target" id="target"></div>
+      <div class="hand" id="hand"></div>
+      <div class="center"></div>
+    </div>
 
-      <div class="screen-card">
+    <div class="message" id="message">
+      READY?
+    </div>
 
-        <h2 class="screen-heading">Paused</h2>
+    <div class="combo" id="combo">
+      COMBO × 0
+    </div>
 
-        <p class="screen-subtitle">
-          Time is standing still
-        </p>
+    <div class="buttons">
+      <button class="primary" id="play">PLAY</button>
+      <button id="hit">⚡ SYNC!</button>
+      <button id="pause">PAUSE</button>
+      <button id="restart">RESTART</button>
+    </div>
 
-        <div class="button-group">
-
-          <button id="btn-resume" class="btn btn-primary" type="button">
-            Resume
-          </button>
-
-          <button id="btn-restart-pause" class="btn btn-secondary" type="button">
-            Restart
-          </button>
-
-          <button id="btn-tutorial-pause" class="btn btn-secondary" type="button">
-            Tutorial
-          </button>
-
-          <button id="btn-settings-pause" class="btn btn-secondary" type="button">
-            Settings
-          </button>
-
-          <button id="btn-menu-pause" class="btn btn-ghost" type="button">
-            Main Menu
-          </button>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- VICTORY SCREEN -->
-    <section id="victory-screen" class="screen-overlay backdrop" data-screen="victory" aria-label="Victory">
-
-      <div class="screen-card">
-
-        <h2 class="screen-heading heading-victory">
-          Victory
-        </h2>
-
-        <p id="victory-subtitle" class="screen-subtitle">
-          The chronograph is harmonized.
-        </p>
-
-        <div class="button-group">
-
-          <button id="btn-next-level" class="btn btn-primary" type="button">
-            Next Level
-          </button>
-
-          <button id="btn-play-again" class="btn btn-secondary" type="button">
-            Restart
-          </button>
-
-          <button id="btn-menu-victory" class="btn btn-ghost" type="button">
-            Main Menu
-          </button>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- DEFEAT SCREEN -->
-    <section id="defeat-screen" class="screen-overlay backdrop" data-screen="defeat" aria-label="Defeat">
-
-      <div class="screen-card">
-
-        <h2 class="screen-heading heading-defeat">
-          Defeat
-        </h2>
-
-        <p class="screen-subtitle">
-          The dial fell out of sync.
-        </p>
-
-        <div class="button-group">
-
-          <button id="btn-try-again" class="btn btn-primary" type="button">
-            Restart
-          </button>
-
-          <button id="btn-menu-defeat" class="btn btn-ghost" type="button">
-            Main Menu
-          </button>
-
-        </div>
-      </div>
-    </section>
+    <div class="instructions">
+      Hit SYNC when the hand reaches the yellow target!<br>
+      PERFECT = +100 | GOOD = +50 | MISS = -1 LIFE<br>
+      Keyboard: SPACE = SYNC | P = PAUSE
+    </div>
 
   </div>
 
-  <!-- JAVASCRIPT -->
-  <script type="module" src="src/js/main.js"></script>
+  <div class="overlay" id="overlay">
+    <div class="panel">
+      <h2 id="panelTitle">⚡ NEON CHRONO</h2>
+      <p id="panelText">
+        Ready for the ultimate timing challenge?<br><br>
+        Hit the yellow target, build combos and beat your high score!
+      </p>
+      <button class="primary" id="startGame">
+        START GAME
+      </button>
+    </div>
+  </div>
+
+  <script>
+
+    const hand = document.getElementById("hand");
+    const target = document.getElementById("target");
+
+    const scoreText = document.getElementById("score");
+    const timeText = document.getElementById("time");
+    const levelText = document.getElementById("level");
+    const livesText = document.getElementById("lives");
+
+    const message = document.getElementById("message");
+    const comboText = document.getElementById("combo");
+    const overlay = document.getElementById("overlay");
+
+    let angle = 0;
+    let targetAngle = 0;
+
+    let score = 0;
+    let time = 45;
+    let level = 1;
+    let lives = 3;
+    let combo = 0;
+
+    let playing = false;
+    let paused = false;
+
+    let animation;
+    let timer;
+
+    let lastFrame = 0;
+
+    let highScore = Number(
+      localStorage.getItem("neonHighScore") || 0
+    );
+
+    function positionTarget() {
+      targetAngle = Math.random() * 360;
+
+      target.style.transform =
+        `translateY(-135px) rotate(${targetAngle}deg)`;
+    }
+
+    function updateHand(timestamp) {
+
+      if (!playing || paused) return;
+
+      if (!lastFrame) lastFrame = timestamp;
+
+      const delta = Math.min(
+        (timestamp - lastFrame) / 16.67, 3
+      );
+
+      lastFrame = timestamp;
+
+      const speed = 2 + level * 0.4;
+
+      angle = (angle + speed * delta) % 360;
+
+      hand.style.transform = `rotate(${angle}deg)`;
+
+      animation = requestAnimationFrame(updateHand);
+    }
+
+    function updateStats() {
+
+      scoreText.textContent = score;
+      timeText.textContent = time;
+      levelText.textContent = level;
+
+      livesText.textContent =
+        "❤️".repeat(lives) +
+        "🖤".repeat(3 - lives);
+
+      comboText.textContent = "COMBO × " + combo;
+
+    }
+
+    function startGame() {
+
+      cancelAnimationFrame(animation);
+      clearInterval(timer);
+
+      angle = 0;
+      score = 0;
+      time = 45;
+      level = 1;
+      lives = 3;
+      combo = 0;
+
+      playing = true;
+      paused = false;
+
+      lastFrame = 0;
+
+      positionTarget();
+      updateStats();
+
+      hand.style.transform = "rotate(0deg)";
+
+      message.textContent = "LET'S PLAY!";
+      message.style.color = "#ffe45c";
+
+      document.getElementById("pause").textContent = "PAUSE";
+
+      overlay.classList.add("hidden");
+
+      animation = requestAnimationFrame(updateHand);
+
+      timer = setInterval(() => {
+
+        if (!playing || paused) return;
+
+        time--;
+
+        updateStats();
+
+        if (time <= 0) {
+          endGame();
+        }
+
+      }, 1000);
+
+    }
+
+    function sync() {
+
+      if (!playing || paused) return;
+
+      let distance = Math.abs(angle - targetAngle);
+
+      distance = Math.min(distance, 360 - distance);
+
+      if (distance <= 9) {
+
+        combo++;
+
+        score += 100 + (combo >= 3 ? combo * 10 : 0);
+
+        message.textContent = "⚡ PERFECT! +100";
+        message.style.color = "#ffe45c";
+
+        positionTarget();
+
+      }
+
+      else if (distance <= 23) {
+
+        combo++;
+
+        score += 50;
+
+        message.textContent = "🔥 GOOD! +50";
+        message.style.color = "#42efff";
+
+        positionTarget();
+
+      }
+
+      else {
+
+        combo = 0;
+        lives--;
+
+        message.textContent = "💥 MISS!";
+
+        message.style.color = "#ff6688";
+
+        if (lives <= 0) {
+          updateStats();
+          endGame();
+          return;
+        }
+
+      }
+
+      level = Math.floor(score / 500) + 1;
+
+      updateStats();
+
+    }
+
+    function pauseGame() {
+
+      if (!playing) return;
+
+      paused = !paused;
+
+      if (paused) {
+
+        cancelAnimationFrame(animation);
+
+        message.textContent = "⏸ GAME PAUSED";
+
+        document.getElementById("pause").textContent =
+          "RESUME";
+
+      } else {
+
+        lastFrame = 0;
+
+        animation = requestAnimationFrame(updateHand);
+
+        message.textContent = "KEEP GOING!";
+
+        document.getElementById("pause").textContent =
+          "PAUSE";
+
+      }
+
+    }
+
+    function endGame() {
+
+      playing = false;
+      paused = false;
+
+      cancelAnimationFrame(animation);
+      clearInterval(timer);
+
+      if (score > highScore) {
+
+        highScore = score;
+
+        localStorage.setItem(
+          "neonHighScore",
+          highScore
+        );
+
+      }
+
+      document.getElementById("panelTitle").textContent =
+        "🏆 GAME OVER!";
+
+      document.getElementById("panelText").innerHTML =
+        "FINAL SCORE: <b>" + score +
+        "</b><br><br>HIGH SCORE: <b>" +
+        highScore +
+        "</b><br><br>Great game! Try to beat your record.";
+
+      document.getElementById("startGame").textContent =
+        "PLAY AGAIN";
+
+      overlay.classList.remove("hidden");
+
+    }
+
+    document.getElementById("play").onclick =
+      startGame;
+
+    document.getElementById("startGame").onclick =
+      startGame;
+
+    document.getElementById("hit").onclick =
+      sync;
+
+    document.getElementById("pause").onclick =
+      pauseGame;
+
+    document.getElementById("restart").onclick =
+      startGame;
+
+    document.addEventListener("keydown", event => {
+
+      if (event.code === "Space") {
+
+        event.preventDefault();
+        sync();
+
+      }
+
+      if (event.key.toLowerCase() === "p") {
+
+        pauseGame();
+
+      }
+
+    });
+
+  </script>
 
 </body>
 
