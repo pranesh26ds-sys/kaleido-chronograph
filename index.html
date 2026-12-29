@@ -1,175 +1,284 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b1c">
   <title>Kaleido Chronograph</title>
-  <link rel="stylesheet" href="src/css/style.css" />
+
+  <link rel="stylesheet" href="./src/css/style.css">
 </head>
+
 <body>
-  <div id="game-container">
+
+  <main id="game-container">
+
     <canvas id="gameCanvas"></canvas>
 
     <!-- Loading Screen -->
     <section id="loading-screen" class="screen-overlay active" data-screen="loading" role="status" aria-live="polite">
+
       <div class="screen-card">
-        <div class="chrono-spinner" aria-hidden="true"></div>
+        <div class="chrono-spinner"></div>
         <h1 class="game-title">Kaleido Chronograph</h1>
-        <p id="loading-status" class="screen-subtitle">Initializing...</p>
+        <p id="loading-status" class="screen-subtitle">
+          Initializing...
+        </p>
+
         <div class="progress-track">
           <div id="progress-bar" class="progress-bar"></div>
         </div>
+
         <span id="loading-percent">0%</span>
       </div>
     </section>
 
-    <!-- Main Menu Screen (with sub-panels) -->
+    <!-- Main Menu -->
     <section id="menu-screen" class="screen-overlay backdrop" data-screen="menu" aria-label="Main Menu">
-      <!-- Home Panel -->
+
       <div class="screen-card menu-panel active" data-menu-panel="home">
+
         <h1 class="game-title">Kaleido Chronograph</h1>
-        <p class="screen-subtitle">Master the rhythm of the dial</p>
+        <p class="screen-subtitle">
+          Master the rhythm of the dial
+        </p>
+
         <div class="button-group">
-          <button id="btn-start" class="btn btn-primary" type="button">Play</button>
-          <button class="btn btn-secondary" type="button" data-open-panel="levels">Level Selection</button>
-          <button class="btn btn-secondary" type="button" data-open-panel="instructions">Instructions</button>
-          <button class="btn btn-secondary" type="button" data-open-panel="settings">Settings</button>
-          <button class="btn btn-ghost" type="button" data-open-panel="credits">Credits</button>
+          <button id="btn-start" class="btn btn-primary">
+            Play
+          </button>
+
+          <button class="btn btn-secondary" data-open-panel="levels">
+            Level Selection
+          </button>
+
+          <button class="btn btn-secondary" data-open-panel="instructions">
+            Instructions
+          </button>
+
+          <button class="btn btn-secondary" data-open-panel="settings">
+            Settings
+          </button>
+
+          <button class="btn btn-ghost" data-open-panel="credits">
+            Credits
+          </button>
         </div>
       </div>
 
-      <!-- Level Selection Panel -->
+      <!-- Levels -->
       <div class="screen-card screen-card-wide menu-panel" data-menu-panel="levels">
+
         <h2 class="screen-heading">Level Selection</h2>
-        <p class="screen-subtitle">Choose an unlocked dial or unlock the next challenge</p>
+        <p class="screen-subtitle">
+          Choose an unlocked dial
+        </p>
+
         <div id="levels-grid" class="levels-grid"></div>
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+
+        <button class="btn btn-ghost btn-back" data-open-panel="home">
+          Back to Menu
+        </button>
       </div>
 
-      <!-- Instructions Panel -->
+      <!-- Instructions -->
       <div class="screen-card menu-panel" data-menu-panel="instructions">
+
         <h2 class="screen-heading">Tutorial &amp; Controls</h2>
+
         <ul class="instructions-list">
-          <li><strong>Select &amp; Split:</strong> Click any relay node to select it and trigger a shared split pulse across the symmetry axis.</li>
-          <li><strong>Reposition Node:</strong> Drag with the mouse, or use <strong>W / S</strong> (radial) and <strong>Q / E</strong> (angle).</li>
-          <li><strong>Rotate Symmetry Axis:</strong> Hold <strong>A / D</strong> or <strong>Left / Right Arrow</strong> keys.</li>
-          <li><strong>Charge &amp; Rails:</strong> Press <strong>1 / 2 / 3</strong> (idle / charging / charged), <strong>Space</strong> to cycle on beat, or <strong>R</strong> to switch rails.</li>
-          <li><strong>Beat Timing:</strong> Sync actions with the pulsing hub ring for <strong>PERFECT</strong> or <strong>GOOD</strong> ratings and fill <strong>SYNC %</strong>.</li>
-          <li><strong>Goal:</strong> Reach the target sync without putting two identically charged nodes on the same rail!</li>
+          <li><strong>Select &amp; Split:</strong> Click any relay node.</li>
+          <li><strong>Reposition:</strong> Drag nodes or use W / S and Q / E.</li>
+          <li><strong>Rotate:</strong> Use A / D or arrow keys.</li>
+          <li><strong>Charge:</strong> Press 1 / 2 / 3.</li>
+          <li><strong>Cycle:</strong> Press Space to cycle on beat.</li>
+          <li><strong>Switch Rails:</strong> Press R.</li>
+          <li><strong>Goal:</strong> Reach the target sync.</li>
         </ul>
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+
+        <button class="btn btn-ghost btn-back" data-open-panel="home">
+          Back to Menu
+        </button>
       </div>
 
-      <!-- Settings Panel -->
+      <!-- Settings -->
       <div class="screen-card menu-panel" data-menu-panel="settings">
+
         <h2 class="screen-heading">Settings</h2>
+
         <div class="settings-list">
+
           <label class="setting-row">
             <span>Sound Effects</span>
-            <input id="setting-sfx" type="checkbox" checked />
+            <input id="setting-sfx" type="checkbox" checked>
           </label>
+
           <label class="setting-row">
             <span>Ambient Glow Effects</span>
-            <input id="setting-glow" type="checkbox" checked />
+            <input id="setting-glow" type="checkbox" checked>
           </label>
+
           <label class="setting-row setting-range">
             <span>Master Volume</span>
-            <input id="setting-volume" type="range" min="0" max="100" value="75" />
+            <input id="setting-volume" type="range" min="0" max="100" value="75">
           </label>
-          <button id="btn-reset-progress" class="btn btn-secondary btn-small" type="button">Reset Level Unlocks</button>
+
+          <button id="btn-reset-progress" class="btn btn-secondary btn-small">
+            Reset Level Unlocks
+          </button>
+
         </div>
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+
+        <button class="btn btn-ghost btn-back" data-open-panel="home">
+          Back to Menu
+        </button>
       </div>
 
-      <!-- Credits Panel -->
+      <!-- Credits -->
       <div class="screen-card menu-panel" data-menu-panel="credits">
+
         <h2 class="screen-heading">Credits</h2>
+
         <div class="credits-list">
-          <p><strong>Design &amp; Concept</strong><br />Kaleido Chronograph Team</p>
-          <p><strong>Graphics &amp; Engine</strong><br />HTML5 Canvas &amp; Vanilla JavaScript</p>
-          <p><strong>Inspiration</strong><br />Stained-glass rose windows &amp; mechanical timepieces</p>
+          <p>
+            <strong>Design &amp; Concept</strong><br>
+            Kaleido Chronograph Team
+          </p>
+
+          <p>
+            <strong>Graphics &amp; Engine</strong><br>
+            HTML5 Canvas &amp; Vanilla JavaScript
+          </p>
+
+          <p>
+            <strong>Inspiration</strong><br>
+            Stained-glass rose windows &amp; mechanical timepieces
+          </p>
         </div>
-        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+
+        <button class="btn btn-ghost btn-back" data-open-panel="home">
+          Back to Menu
+        </button>
       </div>
+
     </section>
 
-    <!-- Playing HUD Overlay -->
+    <!-- Game HUD -->
     <div id="hud-overlay" class="hud-overlay" data-screen="playing" aria-label="Game Controls">
+
       <div class="hud-left">
-        <button id="btn-pause" class="btn btn-hud" type="button">Pause</button>
-        <span id="hud-level-label" class="hud-level-label">Level I · Dawn Dial</span>
+        <button id="btn-pause" class="btn btn-hud">
+          Pause
+        </button>
+
+        <span id="hud-level-label" class="hud-level-label">
+          Level I · Dawn Dial
+        </span>
       </div>
 
-      <div class="hud-stats" aria-label="Game Stats">
+      <div class="hud-stats">
+
         <div class="hud-stat">
           <span class="hud-stat-label">BPM</span>
           <span id="hud-bpm" class="hud-stat-value">96</span>
         </div>
+
         <div class="hud-stat hud-stat-wide">
-          <span class="hud-stat-label">Progress <strong id="hud-sync">0%</strong></span>
+          <span class="hud-stat-label">
+            Progress <strong id="hud-sync">0%</strong>
+          </span>
+
           <div class="hud-mini-track">
             <div id="hud-sync-bar" class="hud-mini-fill hud-fill-sync"></div>
           </div>
         </div>
+
         <div class="hud-stat hud-stat-wide">
-          <span class="hud-stat-label">Stability <strong id="hud-stability">100%</strong></span>
+          <span class="hud-stat-label">
+            Stability <strong id="hud-stability">100%</strong>
+          </span>
+
           <div class="hud-mini-track">
             <div id="hud-stability-bar" class="hud-mini-fill hud-fill-stability"></div>
           </div>
         </div>
+
         <div class="hud-indicator">
-          <span id="hud-sync-dot" class="hud-sync-dot" aria-hidden="true"></span>
+          <span id="hud-sync-dot" class="hud-sync-dot"></span>
           <span id="hud-action" class="hud-action-text">Ready</span>
         </div>
+
       </div>
 
       <div class="hud-debug">
-        <button id="btn-demo-victory" class="btn btn-hud btn-accent" type="button">Victory</button>
-        <button id="btn-demo-defeat" class="btn btn-hud btn-danger" type="button">Defeat</button>
+        <button id="btn-demo-victory" class="btn btn-hud btn-accent">
+          Victory
+        </button>
+
+        <button id="btn-demo-defeat" class="btn btn-hud btn-danger">
+          Defeat
+        </button>
       </div>
+
     </div>
 
     <!-- Pause Screen -->
-    <section id="pause-screen" class="screen-overlay backdrop" data-screen="paused" aria-label="Paused">
+    <section id="pause-screen" class="screen-overlay backdrop" data-screen="paused">
+
       <div class="screen-card">
         <h2 class="screen-heading">Paused</h2>
         <p class="screen-subtitle">Time is standing still</p>
+
         <div class="button-group">
-          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
-          <button id="btn-restart-pause" class="btn btn-secondary" type="button">Restart</button>
-          <button id="btn-tutorial-pause" class="btn btn-secondary" type="button">Tutorial</button>
-          <button id="btn-settings-pause" class="btn btn-secondary" type="button">Settings</button>
-          <button id="btn-menu-pause" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-restart-pause" class="btn btn-secondary">Restart</button>
+          <button id="btn-tutorial-pause" class="btn btn-secondary">Tutorial</button>
+          <button id="btn-settings-pause" class="btn btn-secondary">Settings</button>
+          <button id="btn-menu-pause" class="btn btn-ghost">Main Menu</button>
         </div>
       </div>
     </section>
 
     <!-- Victory Screen -->
-    <section id="victory-screen" class="screen-overlay backdrop" data-screen="victory" aria-label="Victory">
+    <section id="victory-screen" class="screen-overlay backdrop" data-screen="victory">
+
       <div class="screen-card">
         <h2 class="screen-heading heading-victory">Victory</h2>
-        <p id="victory-subtitle" class="screen-subtitle">The chronograph is harmonized.</p>
+
+        <p id="victory-subtitle" class="screen-subtitle">
+          The chronograph is harmonized.
+        </p>
+
         <div class="button-group">
-          <button id="btn-next-level" class="btn btn-primary" type="button">Next Level</button>
-          <button id="btn-play-again" class="btn btn-secondary" type="button">Restart</button>
-          <button id="btn-menu-victory" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="btn-next-level" class="btn btn-primary">Next Level</button>
+          <button id="btn-play-again" class="btn btn-secondary">Restart</button>
+          <button id="btn-menu-victory" class="btn btn-ghost">Main Menu</button>
         </div>
       </div>
     </section>
 
     <!-- Defeat Screen -->
-    <section id="defeat-screen" class="screen-overlay backdrop" data-screen="defeat" aria-label="Defeat">
+    <section id="defeat-screen" class="screen-overlay backdrop" data-screen="defeat">
+
       <div class="screen-card">
         <h2 class="screen-heading heading-defeat">Defeat</h2>
-        <p class="screen-subtitle">The dial fell out of sync.</p>
+
+        <p class="screen-subtitle">
+          The dial fell out of sync.
+        </p>
+
         <div class="button-group">
-          <button id="btn-try-again" class="btn btn-primary" type="button">Restart</button>
-          <button id="btn-menu-defeat" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="btn-try-again" class="btn btn-primary">Restart</button>
+          <button id="btn-menu-defeat" class="btn btn-ghost">Main Menu</button>
         </div>
       </div>
     </section>
-  </div>
 
-  <script type="module" src="src/js/main.js"></script>
+  </main>
+
+  <script type="module" src="./src/js/main.js"></script>
+
 </body>
+
 </html>
