@@ -153,6 +153,20 @@ export class Renderer {
     this.#drawCircle(0, 0, 6, '#4fd1c5');
     ctx.restore();
 
+    // Draw concentric rail tracks
+    if (Array.isArray(state.rails)) {
+      ctx.save();
+      for (const rail of state.rails) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius * rail.radiusFactor, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Relay nodes and their mirrored reflections across the symmetry axis
     const axisAngle =
       state.prevAxisAngle !== undefined
@@ -202,6 +216,16 @@ export class Renderer {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+
+    // Warning toast for rail/charge conflicts
+    if (state.warningText && state.warningTimer > 0) {
+      const warnAlpha = Math.min(1, state.warningTimer);
+      ctx.save();
+      ctx.fillStyle = `rgba(245, 101, 101, ${(warnAlpha * 0.92).toFixed(2)})`;
+      ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(state.warningText, cx, cy + baseRadius + 96);
+      ctx.restore();
+    }
   }
 
   #drawSplitEffect(cx, cy, dialRadius, fx) {

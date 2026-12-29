@@ -1,6 +1,12 @@
 import { Renderer } from './renderer.js';
 import { GameState } from './states.js';
-import { createRelayNodes } from './relayNode.js';
+import { ChargeState, createRelayNodes } from './relayNode.js';
+
+const RAILS = [
+  { id: 1, label: 'Inner', radiusFactor: 0.62 },
+  { id: 2, label: 'Middle', radiusFactor: 0.92 },
+  { id: 3, label: 'Outer', radiusFactor: 1.2 },
+];
 
 /**
  * Main Game controller with a fixed-timestep requestAnimationFrame loop
@@ -52,9 +58,16 @@ export class Game {
   #createInitialState() {
     const nodes = createRelayNodes(6);
     const axisAngle = 0;
-    for (const node of nodes) {
+
+    // Assign nodes evenly across the 3 concentric rails with no duplicate charge per rail
+    const chargeOrder = [ChargeState.CHARGED, ChargeState.CHARGING, ChargeState.IDLE];
+    nodes.forEach((node, idx) => {
+      const rail = RAILS[idx % RAILS.length];
+      node.railId = rail.id;
+      node.radiusFactor = rail.radiusFactor;
+      node.setChargeState(chargeOrder[Math.floor(idx / RAILS.length) % chargeOrder.length]);
       node.mirroredAngle = 2 * axisAngle - node.angle;
-    }
+    });
 
     return {
       elapsed: 0,
@@ -67,8 +80,11 @@ export class Game {
       prevAxisAngle: axisAngle,
       fps: 0,
       nodes,
-      selectedNodeId: null,
+      rails: RAILS,
+      selectedNodeId: nodes[0]?.id ?? null,
       splitEffects: [],
+      warningText: '',
+      warningTimer: 0,
     };
   }
 
@@ -216,6 +232,42 @@ export class Game {
     });
   }
 
+  #showWarning(message) {
+    this.state.warningText = message;
+    this.state.warningTimer = 2.0;
+  }
+
+  #hasChargeConflictOnRail(targetNode, railId, chargeState) {
+    return this.state.nodes.some(
+      (other) =>
+        other.id !== targetNode.id &&
+        other.railId === railId &&
+        other.chargeState === chargeState
+    );
+  }
+
+  #trySetNodeCharge(node, nextState) {
+    if (this.#hasChargeConflictOnRail(node, node.railId, nextState)) {
+      this.#showWarning(`Rail ${node.railId} already has a "${nextState}" node!`);
+      return false;
+    }
+    node.setChargeState(nextState);
+    return true;
+  }
+
+  #tryAssignNodeRail(node, nextRailId) {
+    const rail = RAILS.find((r) => r.id === nextRailId);
+    if (!rail) return false;
+    if (this.#hasChargeConflictOnRail(node, rail.id, node.chargeState)) {
+      this.#showWarning(`Rail ${rail.id} already has a "${node.chargeState}" node!`);
+      return false;
+    }
+    node.railId = rail.id;
+    node.radiusFactor = rail.radiusFactor;
+    node.mirroredAngle = 2 * this.state.axisAngle - node.angle;
+    return true;
+  }
+
   #handleKeyDown(e) {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       this.input.left = true;
@@ -229,6 +281,27 @@ export class Game {
       this.input.nodeCCW = true;
     } else if (e.key === 'e' || e.key === 'E') {
       this.input.nodeCW = true;
+    } else if (this.stateManager.is(GameState.PLAYING) && this.state.selectedNodeId) {
+      const selected = this.state.nodes.find((n) => n.id === this.state.selectedNodeId);
+      if (!selected) return;
+
+      // Charge management keys: 1 = idle, 2 = charging, 3 = charged, Space = cycle
+      if (e.key === '1') {
+        this.#trySetNodeCharge(selected, ChargeState.IDLE);
+      } else if (e.key === '2') {
+        this.#trySetNodeCharge(selected, ChargeState.CHARGING);
+      } else if (e.key === '3') {
+        this.#trySetNodeCharge(selected, ChargeState.CHARGED);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        const order = [ChargeState.IDLE, ChargeState.CHARGING, ChargeState.CHARGED];
+        const nextIdx = (order.indexOf(selected.chargeState) + 1) % order.length;
+        this.#trySetNodeCharge(selected, order[nextIdx]);
+      } else if (e.key === 'r' || e.key === 'R') {
+        // Cycle selected node to next rail
+        const nextRailId = (selected.railId % RAILS.length) + 1;
+        this.#tryAssignNodeRail(selected, nextRailId);
+      }
     }
   }
 
@@ -350,6 +423,13 @@ export class Game {
       fx.age += dt;
       if (fx.age >= fx.duration) {
         s.splitEffects.splice(i, 1);
+      }
+    }
+
+    if (s.warningTimer > 0) {
+      s.warningTimer = Math.max(0, s.warningTimer - dt);
+      if (s.warningTimer === 0) {
+        s.warningText = '';
       }
     }
   }
