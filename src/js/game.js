@@ -55,13 +55,18 @@ export class Game {
     this.#handlePointerUp = this.#handlePointerUp.bind(this);
   }
 
-  #createInitialState() {
-    const nodes = createRelayNodes(6);
-    const axes = [
+  #createInitialState(levelConfig = {}) {
+    const nodeCount = levelConfig.nodeCount ?? 3;
+    const axisCount = levelConfig.axisCount ?? 1;
+    const bpm = levelConfig.bpm ?? 84;
+
+    const nodes = createRelayNodes(nodeCount);
+    const axisDefs = [
       { id: 'A1', angle: 0, prevAngle: 0, speed: 0.12, color: '#f6e05e', controllable: true },
       { id: 'A2', angle: Math.PI / 3, prevAngle: Math.PI / 3, speed: -0.28, color: '#4fd1c5', controllable: false },
       { id: 'A3', angle: (Math.PI * 2) / 3, prevAngle: (Math.PI * 2) / 3, speed: 0.42, color: '#9f7aea', controllable: false },
     ];
+    const axes = axisDefs.slice(0, Math.max(1, Math.min(axisDefs.length, axisCount)));
     const axisAngle = axes[0].angle;
 
     // Assign nodes evenly across the 3 concentric rails with no duplicate charge per rail
@@ -92,7 +97,7 @@ export class Game {
       splitEffects: [],
       warningText: '',
       warningTimer: 0,
-      bpm: 96,
+      bpm,
       beatTimer: 0,
       beatPhase: 0,
       beatCount: 0,
@@ -142,9 +147,9 @@ export class Game {
     this.state.judgmentTimer = 0.85;
   }
 
-  reset() {
+  reset(levelConfig) {
     const fps = this.state.fps;
-    this.state = this.#createInitialState();
+    this.state = this.#createInitialState(levelConfig);
     this.state.fps = fps;
     this.accumulator = 0;
     this.lastTime = performance.now();

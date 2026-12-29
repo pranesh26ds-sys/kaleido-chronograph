@@ -78,7 +78,7 @@ async function init() {
     if (hudLevelLabel) {
       hudLevelLabel.textContent = `Level ${level.numeral} · ${level.name}`;
     }
-    game.reset();
+    game.reset(level);
     stateManager.setState(GameState.PLAYING);
   };
 

@@ -6,9 +6,13 @@ export const LEVELS = [
     numeral: 'I',
     name: 'Dawn Dial',
     difficulty: 'Easy',
-    description: 'Gentle outer ring rhythm to master the chronograph.',
+    description: '3 relay nodes and 1 symmetry axis. Learn basic splitting and sync.',
     accent: '#4fd1c5',
     defaultUnlocked: true,
+    nodeCount: 3,
+    axisCount: 1,
+    bpm: 84,
+    targetSync: 80,
   },
   {
     id: 2,
@@ -18,6 +22,10 @@ export const LEVELS = [
     description: 'Counter-rotating panes test your timing and focus.',
     accent: '#63b3ed',
     defaultUnlocked: false,
+    nodeCount: 4,
+    axisCount: 2,
+    bpm: 96,
+    targetSync: 85,
   },
   {
     id: 3,
@@ -27,6 +35,10 @@ export const LEVELS = [
     description: 'Faster harmonic pulses across the rose window.',
     accent: '#9f7aea',
     defaultUnlocked: false,
+    nodeCount: 5,
+    axisCount: 2,
+    bpm: 112,
+    targetSync: 90,
   },
   {
     id: 4,
@@ -36,6 +48,10 @@ export const LEVELS = [
     description: 'Full kaleidoscopic tempo with precision alignment.',
     accent: '#ed8936',
     defaultUnlocked: false,
+    nodeCount: 6,
+    axisCount: 3,
+    bpm: 128,
+    targetSync: 95,
   },
 ];
 
