@@ -57,7 +57,12 @@ export class Game {
 
   #createInitialState() {
     const nodes = createRelayNodes(6);
-    const axisAngle = 0;
+    const axes = [
+      { id: 'A1', angle: 0, prevAngle: 0, speed: 0.12, color: '#f6e05e', controllable: true },
+      { id: 'A2', angle: Math.PI / 3, prevAngle: Math.PI / 3, speed: -0.28, color: '#4fd1c5', controllable: false },
+      { id: 'A3', angle: (Math.PI * 2) / 3, prevAngle: (Math.PI * 2) / 3, speed: 0.42, color: '#9f7aea', controllable: false },
+    ];
+    const axisAngle = axes[0].angle;
 
     // Assign nodes evenly across the 3 concentric rails with no duplicate charge per rail
     const chargeOrder = [ChargeState.CHARGED, ChargeState.CHARGING, ChargeState.IDLE];
@@ -66,7 +71,8 @@ export class Game {
       node.railId = rail.id;
       node.radiusFactor = rail.radiusFactor;
       node.setChargeState(chargeOrder[Math.floor(idx / RAILS.length) % chargeOrder.length]);
-      node.mirroredAngle = 2 * axisAngle - node.angle;
+      node.mirroredAngles = axes.map((a) => 2 * a.angle - node.angle);
+      node.mirroredAngle = node.mirroredAngles[0];
     });
 
     return {
@@ -76,6 +82,7 @@ export class Game {
       prevOuterAngle: 0,
       innerAngle: 0,
       prevInnerAngle: 0,
+      axes,
       axisAngle,
       prevAxisAngle: axisAngle,
       fps: 0,
@@ -495,12 +502,20 @@ export class Game {
       }
     }
 
-    // Rotate symmetry axis with keyboard controls (A/ArrowLeft, D/ArrowRight)
+    // Rotate multiple symmetry axes at different speeds and directions
     let dir = 0;
     if (this.input.left) dir -= 1;
     if (this.input.right) dir += 1;
-    if (dir !== 0) {
-      s.axisAngle += dir * this.axisRotateSpeed * dt;
+    if (Array.isArray(s.axes)) {
+      for (const axis of s.axes) {
+        axis.prevAngle = axis.angle;
+        axis.angle += axis.speed * dt;
+        if (axis.controllable && dir !== 0) {
+          axis.angle += dir * this.axisRotateSpeed * dt;
+        }
+      }
+      s.prevAxisAngle = s.axes[0].prevAngle;
+      s.axisAngle = s.axes[0].angle;
     }
 
     // Keyboard movement controls for the currently selected node (W/S radial, Q/E angular)
@@ -522,8 +537,9 @@ export class Game {
 
     for (const node of s.nodes) {
       node.update(dt);
-      // Mirror polar angle across the symmetry axis: theta' = 2 * axisAngle - theta
-      node.mirroredAngle = 2 * s.axisAngle - node.angle;
+      // Automatically mirror polar angle across all active symmetry axes
+      node.mirroredAngles = s.axes.map((a) => 2 * a.angle - node.angle);
+      node.mirroredAngle = node.mirroredAngles[0];
     }
 
     // Update shared split visual effects
