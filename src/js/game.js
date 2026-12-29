@@ -128,6 +128,7 @@ export class Game {
       })(),
       networkPulses: [],
       timeRemaining: levelConfig.timeLimit ?? null,
+      targetSync: levelConfig.targetSync ?? 80,
     };
   }
 
@@ -491,6 +492,11 @@ export class Game {
       (s.syncCharge * 0.4 + s.syncRails * 0.35 + s.syncSymmetry * 0.25) * 100
     );
     s.syncProgress = Math.max(0, Math.min(100, targetSync));
+
+    // Automatically complete the level when reaching the target sync threshold
+    if (s.syncProgress >= s.targetSync && this.stateManager.is(GameState.PLAYING)) {
+      this.stateManager.setState(GameState.VICTORY);
+    }
   }
 
   /**

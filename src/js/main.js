@@ -157,19 +157,37 @@ async function init() {
   document.getElementById('btn-menu-victory')?.addEventListener('click', goToMenu);
   document.getElementById('btn-menu-defeat')?.addEventListener('click', goToMenu);
 
-  // Victory also unlocks the next level automatically
-  document.getElementById('btn-demo-victory')?.addEventListener('click', () => {
+  // Automatically unlock next level & configure Victory screen on completion
+  const nextLevelBtn = document.getElementById('btn-next-level');
+  stateManager.subscribe((nextState) => {
+    if (nextState !== GameState.VICTORY) return;
     const nextLevel = LEVELS.find((l) => l.id === currentLevel.id + 1);
-    if (nextLevel && !unlockedLevels.has(nextLevel.id)) {
-      unlockedLevels.add(nextLevel.id);
-      saveUnlockedLevels(unlockedLevels);
-      renderLevelCards();
-      if (victorySubtitle) {
-        victorySubtitle.textContent = `Unlocked Level ${nextLevel.numeral}: ${nextLevel.name}!`;
+    if (nextLevel) {
+      if (!unlockedLevels.has(nextLevel.id)) {
+        unlockedLevels.add(nextLevel.id);
+        saveUnlockedLevels(unlockedLevels);
+        renderLevelCards();
       }
-    } else if (victorySubtitle) {
-      victorySubtitle.textContent = 'The chronograph is harmonized.';
+      if (victorySubtitle) {
+        victorySubtitle.textContent = `Level ${currentLevel.numeral} complete! Next: Level ${nextLevel.numeral} (${nextLevel.name})`;
+      }
+      if (nextLevelBtn) nextLevelBtn.style.display = 'block';
+    } else {
+      if (victorySubtitle) {
+        victorySubtitle.textContent = 'All four levels harmonized! You mastered the chronograph.';
+      }
+      if (nextLevelBtn) nextLevelBtn.style.display = 'none';
     }
+  });
+
+  nextLevelBtn?.addEventListener('click', () => {
+    const nextLevel = LEVELS.find((l) => l.id === currentLevel.id + 1);
+    if (nextLevel) {
+      startLevel(nextLevel);
+    }
+  });
+
+  document.getElementById('btn-demo-victory')?.addEventListener('click', () => {
     stateManager.setState(GameState.VICTORY);
   });
 
