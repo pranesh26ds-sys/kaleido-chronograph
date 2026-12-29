@@ -154,6 +154,14 @@ async function init() {
   document.getElementById('btn-try-again')?.addEventListener('click', restartGame);
 
   document.getElementById('btn-menu-pause')?.addEventListener('click', goToMenu);
+  document.getElementById('btn-tutorial-pause')?.addEventListener('click', () => {
+    showMenuPanel('instructions');
+    stateManager.setState(GameState.MENU);
+  });
+  document.getElementById('btn-settings-pause')?.addEventListener('click', () => {
+    showMenuPanel('settings');
+    stateManager.setState(GameState.MENU);
+  });
   document.getElementById('btn-menu-victory')?.addEventListener('click', goToMenu);
   document.getElementById('btn-menu-defeat')?.addEventListener('click', goToMenu);
 
