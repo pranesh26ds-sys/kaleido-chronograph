@@ -47,13 +47,15 @@ export const LEVELS = [
     numeral: 'IV',
     name: 'Chrono Zenith',
     difficulty: 'Master',
-    description: 'Full kaleidoscopic tempo with precision alignment.',
+    description: '10 relay nodes, 3 rotating axes, 120s timer. All mechanics combined.',
     accent: '#ed8936',
     defaultUnlocked: false,
-    nodeCount: 6,
+    nodeCount: 10,
     axisCount: 3,
     bpm: 128,
     targetSync: 95,
+    timeLimit: 120,
+    networkChallenges: true,
   },
 ];
 
