@@ -164,6 +164,15 @@ export class Game {
     const fps = this.state.fps;
     this.state = this.#createInitialState(levelConfig);
     this.state.fps = fps;
+    this.draggingNode = null;
+    this.input = {
+      left: false,
+      right: false,
+      nodeIn: false,
+      nodeOut: false,
+      nodeCCW: false,
+      nodeCW: false,
+    };
     this.accumulator = 0;
     this.lastTime = performance.now();
   }
