@@ -149,7 +149,8 @@ export class Renderer {
     );
     ctx.stroke();
 
-    // Center hub
+    // Center hub & master beat chronograph indicator
+    this.#drawBeatIndicator(cx, cy, baseRadius, state);
     this.#drawCircle(0, 0, 6, '#4fd1c5');
     ctx.restore();
 
@@ -215,7 +216,21 @@ export class Renderer {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+    ctx.fillText(`${state.bpm ?? 96} BPM · ${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+
+    // Beat timing judgment feedback (PERFECT / GOOD / MISSED)
+    if (state.judgmentText && state.judgmentTimer > 0) {
+      const jAlpha = Math.min(1, state.judgmentTimer / 0.45);
+      const lift = (1 - state.judgmentTimer / 0.85) * 18;
+      ctx.save();
+      ctx.fillStyle = state.judgmentColor || '#4fd1c5';
+      ctx.globalAlpha = jAlpha;
+      ctx.font = '700 20px "Segoe UI", system-ui, sans-serif';
+      ctx.shadowColor = state.judgmentColor || '#4fd1c5';
+      ctx.shadowBlur = 14;
+      ctx.fillText(state.judgmentText, cx, cy - baseRadius - 36 - lift);
+      ctx.restore();
+    }
 
     // Warning toast for rail/charge conflicts
     if (state.warningText && state.warningTimer > 0) {
@@ -226,6 +241,33 @@ export class Renderer {
       ctx.fillText(state.warningText, cx, cy + baseRadius + 96);
       ctx.restore();
     }
+  }
+
+  #drawBeatIndicator(cx, cy, baseRadius, state) {
+    const { ctx } = this;
+    const pulse = state.beatPulse ?? 0;
+    const phase = state.beatPhase ?? 0;
+    const ringR = baseRadius * (0.34 + pulse * 0.14);
+
+    ctx.save();
+    // Pulsing beat ring around center
+    ctx.strokeStyle = `rgba(79, 209, 197, ${(0.22 + pulse * 0.65).toFixed(2)})`;
+    ctx.lineWidth = 2 + pulse * 3;
+    ctx.shadowColor = '#4fd1c5';
+    ctx.shadowBlur = pulse * 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Beat phase sweep arc
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(246, 224, 94, 0.8)';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, baseRadius * 0.24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * phase);
+    ctx.stroke();
+    ctx.restore();
   }
 
   #drawSplitEffect(cx, cy, dialRadius, fx) {

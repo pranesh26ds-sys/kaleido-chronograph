@@ -85,7 +85,37 @@ export class Game {
       splitEffects: [],
       warningText: '',
       warningTimer: 0,
+      bpm: 96,
+      beatTimer: 0,
+      beatPhase: 0,
+      beatCount: 0,
+      beatPulse: 0,
+      judgmentText: '',
+      judgmentColor: '#4fd1c5',
+      judgmentTimer: 0,
     };
+  }
+
+  setBpm(nextBpm) {
+    this.state.bpm = Math.max(40, Math.min(200, Math.round(nextBpm)));
+  }
+
+  evaluateBeatTiming() {
+    const beatDuration = 60 / this.state.bpm;
+    const phase = this.state.beatPhase;
+    const distToBeat = Math.min(phase, 1 - phase) * beatDuration;
+
+    if (distToBeat <= 0.09) {
+      this.state.judgmentText = 'PERFECT';
+      this.state.judgmentColor = '#4fd1c5';
+    } else if (distToBeat <= 0.2) {
+      this.state.judgmentText = 'GOOD';
+      this.state.judgmentColor = '#f6e05e';
+    } else {
+      this.state.judgmentText = 'MISSED';
+      this.state.judgmentColor = '#f56565';
+    }
+    this.state.judgmentTimer = 0.85;
   }
 
   reset() {
@@ -212,6 +242,7 @@ export class Game {
   #triggerSharedSplit(node) {
     this.state.selectedNodeId = node.id;
     node.cycleChargeState();
+    this.evaluateBeatTiming();
 
     const particles = Array.from({ length: 10 }, (_, i) => {
       const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
@@ -294,6 +325,7 @@ export class Game {
         this.#trySetNodeCharge(selected, ChargeState.CHARGED);
       } else if (e.key === ' ') {
         e.preventDefault();
+        this.evaluateBeatTiming();
         const order = [ChargeState.IDLE, ChargeState.CHARGING, ChargeState.CHARGED];
         const nextIdx = (order.indexOf(selected.chargeState) + 1) % order.length;
         this.#trySetNodeCharge(selected, order[nextIdx]);
@@ -385,6 +417,24 @@ export class Game {
     s.elapsed += dt;
     s.outerAngle += dt * 0.9;
     s.innerAngle -= dt * 1.3;
+
+    // Master beat timing system
+    const beatDuration = 60 / s.bpm;
+    s.beatTimer += dt;
+    if (s.beatTimer >= beatDuration) {
+      s.beatTimer -= beatDuration;
+      s.beatCount += 1;
+      s.beatPulse = 1;
+    }
+    s.beatPhase = s.beatTimer / beatDuration;
+    s.beatPulse = Math.max(0, s.beatPulse - dt * 3.2);
+
+    if (s.judgmentTimer > 0) {
+      s.judgmentTimer = Math.max(0, s.judgmentTimer - dt);
+      if (s.judgmentTimer === 0) {
+        s.judgmentText = '';
+      }
+    }
 
     // Rotate symmetry axis with keyboard controls (A/ArrowLeft, D/ArrowRight)
     let dir = 0;
