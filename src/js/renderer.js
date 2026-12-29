@@ -153,8 +153,21 @@ export class Renderer {
     this.#drawCircle(0, 0, 6, '#4fd1c5');
     ctx.restore();
 
-    // Relay nodes positioned around the dial
+    // Relay nodes and their mirrored reflections across the symmetry axis
+    const axisAngle =
+      state.prevAxisAngle !== undefined
+        ? state.prevAxisAngle + (state.axisAngle - state.prevAxisAngle) * alpha
+        : 0;
+
+    this.#drawSymmetryAxis(cx, cy, baseRadius * 1.38, axisAngle);
+
     if (Array.isArray(state.nodes)) {
+      for (const node of state.nodes) {
+        this.#drawMirroredLink(cx, cy, baseRadius, node, axisAngle);
+      }
+      for (const node of state.nodes) {
+        this.#drawMirroredNode(cx, cy, baseRadius, node, axisAngle);
+      }
       for (const node of state.nodes) {
         node.draw(ctx, cx, cy, baseRadius);
       }
@@ -169,6 +182,77 @@ export class Renderer {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+  }
+
+  #drawSymmetryAxis(cx, cy, halfLength, axisAngle) {
+    const { ctx } = this;
+    const dx = Math.cos(axisAngle) * halfLength;
+    const dy = Math.sin(axisAngle) * halfLength;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(246, 224, 94, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.shadowColor = '#f6e05e';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(cx - dx, cy - dy);
+    ctx.lineTo(cx + dx, cy + dy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Small glowing endpoint diamonds
+    this.#drawCircle(cx + dx, cy + dy, 4, '#f6e05e');
+    this.#drawCircle(cx - dx, cy - dy, 4, '#f6e05e');
+    ctx.restore();
+  }
+
+  #drawMirroredLink(cx, cy, dialRadius, node, axisAngle) {
+    const { ctx } = this;
+    const src = node.getPosition(cx, cy, dialRadius);
+    const mirroredAngle = 2 * axisAngle - node.angle;
+    const dist = dialRadius * node.radiusFactor;
+    const mx = cx + Math.cos(mirroredAngle) * dist;
+    const my = cy + Math.sin(mirroredAngle) * dist;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(159, 122, 234, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(src.x, src.y);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  #drawMirroredNode(cx, cy, dialRadius, node, axisAngle) {
+    const { ctx } = this;
+    const mirroredAngle = 2 * axisAngle - node.angle;
+    const dist = dialRadius * node.radiusFactor;
+    const mx = cx + Math.cos(mirroredAngle) * dist;
+    const my = cy + Math.sin(mirroredAngle) * dist;
+    const r = node.radius * 0.72;
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.fillStyle = 'rgba(159, 122, 234, 0.25)';
+    ctx.strokeStyle = 'rgba(214, 188, 250, 0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.shadowColor = '#9f7aea';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
+    ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${node.id}'`, 0, 0);
+    ctx.restore();
   }
 
   #drawBackground(cx, cy, radius) {

@@ -27,12 +27,22 @@ export class Game {
     this.frameCount = 0;
 
     this.state = this.#createInitialState();
+    this.input = { left: false, right: false };
+    this.axisRotateSpeed = 1.8;
 
     this.#loop = this.#loop.bind(this);
     this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
+    this.#handleKeyDown = this.#handleKeyDown.bind(this);
+    this.#handleKeyUp = this.#handleKeyUp.bind(this);
   }
 
   #createInitialState() {
+    const nodes = createRelayNodes(6);
+    const axisAngle = 0;
+    for (const node of nodes) {
+      node.mirroredAngle = 2 * axisAngle - node.angle;
+    }
+
     return {
       elapsed: 0,
       prevElapsed: 0,
@@ -40,8 +50,10 @@ export class Game {
       prevOuterAngle: 0,
       innerAngle: 0,
       prevInnerAngle: 0,
+      axisAngle,
+      prevAxisAngle: axisAngle,
       fps: 0,
-      nodes: createRelayNodes(6),
+      nodes,
     };
   }
 
@@ -59,6 +71,8 @@ export class Game {
 
     this.renderer.init();
     document.addEventListener('visibilitychange', this.#handleVisibilityChange);
+    window.addEventListener('keydown', this.#handleKeyDown);
+    window.addEventListener('keyup', this.#handleKeyUp);
 
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.#loop);
@@ -67,11 +81,29 @@ export class Game {
   stop() {
     this.running = false;
     document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
+    window.removeEventListener('keydown', this.#handleKeyDown);
+    window.removeEventListener('keyup', this.#handleKeyUp);
     this.renderer.destroy();
 
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
+    }
+  }
+
+  #handleKeyDown(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      this.input.left = true;
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      this.input.right = true;
+    }
+  }
+
+  #handleKeyUp(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      this.input.left = false;
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      this.input.right = false;
     }
   }
 
@@ -134,13 +166,24 @@ export class Game {
     s.prevElapsed = s.elapsed;
     s.prevOuterAngle = s.outerAngle;
     s.prevInnerAngle = s.innerAngle;
+    s.prevAxisAngle = s.axisAngle;
 
     s.elapsed += dt;
     s.outerAngle += dt * 0.9;
     s.innerAngle -= dt * 1.3;
 
+    // Rotate symmetry axis with keyboard controls (A/ArrowLeft, D/ArrowRight)
+    let dir = 0;
+    if (this.input.left) dir -= 1;
+    if (this.input.right) dir += 1;
+    if (dir !== 0) {
+      s.axisAngle += dir * this.axisRotateSpeed * dt;
+    }
+
     for (const node of s.nodes) {
       node.update(dt);
+      // Mirror polar angle across the symmetry axis: theta' = 2 * axisAngle - theta
+      node.mirroredAngle = 2 * s.axisAngle - node.angle;
     }
   }
 }
