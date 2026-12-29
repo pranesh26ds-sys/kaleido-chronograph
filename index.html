@@ -10,18 +10,75 @@
   <div id="game-container">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Loading Screen Overlay -->
-    <div id="loading-screen" role="status" aria-live="polite">
-      <div class="loader-content">
+    <!-- Loading Screen -->
+    <section id="loading-screen" class="screen-overlay active" data-screen="loading" role="status" aria-live="polite">
+      <div class="screen-card">
         <div class="chrono-spinner" aria-hidden="true"></div>
         <h1 class="game-title">Kaleido Chronograph</h1>
-        <p id="loading-status">Initializing...</p>
+        <p id="loading-status" class="screen-subtitle">Initializing...</p>
         <div class="progress-track">
           <div id="progress-bar" class="progress-bar"></div>
         </div>
         <span id="loading-percent">0%</span>
       </div>
+    </section>
+
+    <!-- Main Menu Screen -->
+    <section id="menu-screen" class="screen-overlay" data-screen="menu" aria-label="Main Menu">
+      <div class="screen-card">
+        <h1 class="game-title">Kaleido Chronograph</h1>
+        <p class="screen-subtitle">Master the rhythm of the dial</p>
+        <div class="button-group">
+          <button id="btn-start" class="btn btn-primary" type="button">Start Game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playing HUD Overlay -->
+    <div id="hud-overlay" class="hud-overlay" data-screen="playing" aria-label="Game Controls">
+      <button id="btn-pause" class="btn btn-hud" type="button">Pause</button>
+      <div class="hud-debug">
+        <button id="btn-demo-victory" class="btn btn-hud btn-accent" type="button">Victory</button>
+        <button id="btn-demo-defeat" class="btn btn-hud btn-danger" type="button">Defeat</button>
+      </div>
     </div>
+
+    <!-- Pause Screen -->
+    <section id="pause-screen" class="screen-overlay backdrop" data-screen="paused" aria-label="Paused">
+      <div class="screen-card">
+        <h2 class="screen-heading">Paused</h2>
+        <p class="screen-subtitle">Time is standing still</p>
+        <div class="button-group">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">Restart</button>
+          <button id="btn-menu-pause" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Screen -->
+    <section id="victory-screen" class="screen-overlay backdrop" data-screen="victory" aria-label="Victory">
+      <div class="screen-card">
+        <h2 class="screen-heading heading-victory">Victory</h2>
+        <p class="screen-subtitle">The chronograph is harmonized.</p>
+        <div class="button-group">
+          <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+          <button id="btn-menu-victory" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Defeat Screen -->
+    <section id="defeat-screen" class="screen-overlay backdrop" data-screen="defeat" aria-label="Defeat">
+      <div class="screen-card">
+        <h2 class="screen-heading heading-defeat">Defeat</h2>
+        <p class="screen-subtitle">The dial fell out of sync.</p>
+        <div class="button-group">
+          <button id="btn-try-again" class="btn btn-primary" type="button">Try Again</button>
+          <button id="btn-menu-defeat" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script type="module" src="src/js/main.js"></script>

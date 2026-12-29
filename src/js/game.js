@@ -1,4 +1,5 @@
 import { Renderer } from './renderer.js';
+import { GameState } from './states.js';
 
 /**
  * Main Game controller with a fixed-timestep requestAnimationFrame loop
@@ -7,23 +8,31 @@ import { Renderer } from './renderer.js';
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
+   * @param {import('./states.js').StateManager} stateManager
    */
-  constructor(canvas) {
+  constructor(canvas, stateManager) {
     this.renderer = new Renderer(canvas);
+    this.stateManager = stateManager;
 
     this.fixedStep = 1 / 60;
     this.maxFrameDelta = 0.1;
     this.accumulator = 0;
 
     this.running = false;
-    this.paused = false;
     this.lastTime = 0;
     this.rafId = null;
 
     this.fpsTimer = 0;
     this.frameCount = 0;
 
-    this.state = {
+    this.state = this.#createInitialState();
+
+    this.#loop = this.#loop.bind(this);
+    this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
+  }
+
+  #createInitialState() {
+    return {
       elapsed: 0,
       prevElapsed: 0,
       outerAngle: 0,
@@ -32,15 +41,19 @@ export class Game {
       prevInnerAngle: 0,
       fps: 0,
     };
+  }
 
-    this.#loop = this.#loop.bind(this);
-    this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
+  reset() {
+    const fps = this.state.fps;
+    this.state = this.#createInitialState();
+    this.state.fps = fps;
+    this.accumulator = 0;
+    this.lastTime = performance.now();
   }
 
   start() {
     if (this.running) return;
     this.running = true;
-    this.paused = false;
 
     this.renderer.init();
     document.addEventListener('visibilitychange', this.#handleVisibilityChange);
@@ -60,22 +73,12 @@ export class Game {
     }
   }
 
-  pause() {
-    this.paused = true;
-  }
-
-  resume() {
-    if (!this.running || !this.paused) return;
-    this.paused = false;
-    this.lastTime = performance.now();
-    this.accumulator = 0;
-  }
-
   #handleVisibilityChange() {
-    if (document.hidden) {
-      this.pause();
-    } else {
-      this.resume();
+    if (document.hidden && this.stateManager.is(GameState.PLAYING)) {
+      this.stateManager.setState(GameState.PAUSED);
+    } else if (!document.hidden) {
+      this.lastTime = performance.now();
+      this.accumulator = 0;
     }
   }
 
@@ -85,20 +88,24 @@ export class Game {
     const rawDelta = (now - this.lastTime) / 1000;
     this.lastTime = now;
 
-    if (!this.paused) {
-      const frameDelta = Math.min(Math.max(rawDelta, 0), this.maxFrameDelta);
+    const frameDelta = Math.min(Math.max(rawDelta, 0), this.maxFrameDelta);
+
+    // Only advance simulation when actively playing
+    if (this.stateManager.is(GameState.PLAYING)) {
       this.accumulator += frameDelta;
 
       while (this.accumulator >= this.fixedStep) {
         this.update(this.fixedStep);
         this.accumulator -= this.fixedStep;
       }
-
-      this.#updateFps(frameDelta);
-
-      const alpha = this.accumulator / this.fixedStep;
-      this.renderer.render(this.state, alpha);
     }
+
+    this.#updateFps(frameDelta);
+
+    const alpha = this.stateManager.is(GameState.PLAYING)
+      ? this.accumulator / this.fixedStep
+      : 1;
+    this.renderer.render(this.state, alpha);
 
     this.rafId = requestAnimationFrame(this.#loop);
   }
