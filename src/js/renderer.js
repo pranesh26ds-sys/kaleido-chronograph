@@ -177,6 +177,11 @@ export class Renderer {
     this.#drawSymmetryAxis(cx, cy, baseRadius * 1.38, axisAngle);
 
     if (Array.isArray(state.nodes)) {
+      // Glowing network links connecting relay nodes
+      if (Array.isArray(state.connections)) {
+        this.#drawNetworkConnections(cx, cy, baseRadius, state);
+      }
+
       for (const node of state.nodes) {
         this.#drawMirroredLink(cx, cy, baseRadius, node, axisAngle);
       }
@@ -280,6 +285,59 @@ export class Renderer {
       ctx.beginPath();
       ctx.roundRect(x, y, (barW * pct) / 100, barH, 4);
       ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  #drawNetworkConnections(cx, cy, dialRadius, state) {
+    const { ctx } = this;
+    const nodeMap = new Map(state.nodes.map((n) => [n.id, n]));
+    const beatBoost = (state.beatPulse ?? 0) * 0.5;
+    const syncFactor = (state.syncProgress ?? 0) / 100;
+
+    ctx.save();
+    for (const conn of state.connections) {
+      const a = nodeMap.get(conn.from);
+      const b = nodeMap.get(conn.to);
+      if (!a || !b) continue;
+
+      const pa = a.getPosition(cx, cy, dialRadius);
+      const pb = b.getPosition(cx, cy, dialRadius);
+      const active = a.chargeState !== 'idle' && b.chargeState !== 'idle';
+
+      ctx.strokeStyle = active
+        ? `rgba(79, 209, 197, ${(0.35 + syncFactor * 0.35 + beatBoost * 0.3).toFixed(2)})`
+        : 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = active ? 2 + (state.beatPulse ?? 0) * 1.5 : 1.25;
+      ctx.shadowColor = active ? '#4fd1c5' : 'transparent';
+      ctx.shadowBlur = active ? 10 + (state.beatPulse ?? 0) * 10 : 0;
+
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+    }
+
+    // Traveling synchronization pulses along active connections
+    if (Array.isArray(state.networkPulses)) {
+      for (const pulse of state.networkPulses) {
+        const from = nodeMap.get(pulse.fromId);
+        const to = nodeMap.get(pulse.toId);
+        if (!from || !to) continue;
+
+        const t = Math.min(1, pulse.age / pulse.duration);
+        const pa = from.getPosition(cx, cy, dialRadius);
+        const pb = to.getPosition(cx, cy, dialRadius);
+        const x = pa.x + (pb.x - pa.x) * t;
+        const y = pa.y + (pb.y - pa.y) * t;
+
+        ctx.fillStyle = `rgba(246, 224, 94, ${(1 - t).toFixed(2)})`;
+        ctx.shadowColor = '#f6e05e';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }

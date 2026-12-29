@@ -97,6 +97,11 @@ export class Game {
       syncCharge: 0,
       syncRails: 0,
       syncSymmetry: 0,
+      connections: nodes.map((node, idx) => ({
+        from: node.id,
+        to: nodes[(idx + 1) % nodes.length].id,
+      })),
+      networkPulses: [],
     };
   }
 
@@ -247,6 +252,25 @@ export class Game {
     this.state.selectedNodeId = node.id;
     node.cycleChargeState();
     this.evaluateBeatTiming();
+
+    // Propagate activation pulses to connected relay nodes
+    const connectedIds = this.state.connections
+      .filter((c) => c.from === node.id || c.to === node.id)
+      .map((c) => (c.from === node.id ? c.to : c.from));
+
+    for (const targetId of connectedIds) {
+      this.state.networkPulses.push({
+        fromId: node.id,
+        toId: targetId,
+        age: 0,
+        duration: 0.45,
+      });
+
+      const neighbor = this.state.nodes.find((n) => n.id === targetId);
+      if (neighbor && neighbor.chargeState === ChargeState.IDLE) {
+        this.#trySetNodeCharge(neighbor, ChargeState.CHARGING);
+      }
+    }
 
     const particles = Array.from({ length: 10 }, (_, i) => {
       const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
@@ -508,6 +532,15 @@ export class Game {
       fx.age += dt;
       if (fx.age >= fx.duration) {
         s.splitEffects.splice(i, 1);
+      }
+    }
+
+    // Update network propagation pulses
+    for (let i = s.networkPulses.length - 1; i >= 0; i -= 1) {
+      const pulse = s.networkPulses[i];
+      pulse.age += dt;
+      if (pulse.age >= pulse.duration) {
+        s.networkPulses.splice(i, 1);
       }
     }
 
