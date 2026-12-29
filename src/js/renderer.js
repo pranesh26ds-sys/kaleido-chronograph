@@ -173,6 +173,13 @@ export class Renderer {
       }
     }
 
+    // Shared splitting visual effects
+    if (Array.isArray(state.splitEffects)) {
+      for (const fx of state.splitEffects) {
+        this.#drawSplitEffect(cx, cy, baseRadius, fx);
+      }
+    }
+
     // Caption & subtle FPS readout
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e2e8f0';
@@ -182,6 +189,68 @@ export class Renderer {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+  }
+
+  #drawSplitEffect(cx, cy, dialRadius, fx) {
+    const { ctx } = this;
+    const t = Math.min(1, fx.age / fx.duration);
+    const easeOut = 1 - Math.pow(1 - t, 3);
+    const alpha = 1 - t;
+
+    const dist = dialRadius * fx.radiusFactor;
+    const sx = cx + Math.cos(fx.nodeAngle) * dist;
+    const sy = cy + Math.sin(fx.nodeAngle) * dist;
+    const mx = cx + Math.cos(fx.mirroredAngle) * dist;
+    const my = cy + Math.sin(fx.mirroredAngle) * dist;
+
+    ctx.save();
+
+    // Glowing split beam flashing from primary node to mirrored counterpart
+    ctx.strokeStyle = `rgba(79, 209, 197, ${(alpha * 0.9).toFixed(2)})`;
+    ctx.lineWidth = 3 * (1 - t * 0.6);
+    ctx.shadowColor = '#4fd1c5';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + (mx - sx) * easeOut, sy + (my - sy) * easeOut);
+    ctx.stroke();
+
+    // Expanding shockwave rings at both primary and mirrored positions
+    const ringRadius = 14 + easeOut * 42;
+    ctx.lineWidth = 2.2 * (1 - t * 0.5);
+    ctx.strokeStyle = `rgba(79, 209, 197, ${(alpha * 0.85).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(159, 122, 234, ${(alpha * 0.85).toFixed(2)})`;
+    ctx.shadowColor = '#9f7aea';
+    ctx.beginPath();
+    ctx.arc(mx, my, ringRadius * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Traveling energy orb splitting across to the mirrored node
+    const ox = sx + (mx - sx) * easeOut;
+    const oy = sy + (my - sy) * easeOut;
+    ctx.fillStyle = `rgba(246, 224, 94, ${alpha.toFixed(2)})`;
+    ctx.shadowColor = '#f6e05e';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 5.5 * (1 - t * 0.4), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Burst shards radiating from the selected node
+    ctx.shadowBlur = 8;
+    for (const p of fx.particles) {
+      const px = sx + Math.cos(p.angle) * p.speed * easeOut;
+      const py = sy + Math.sin(p.angle) * p.speed * easeOut;
+      ctx.fillStyle = `rgba(79, 209, 197, ${(alpha * 0.9).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * (1 - t * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   #drawSymmetryAxis(cx, cy, halfLength, axisAngle) {

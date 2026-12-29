@@ -34,6 +34,7 @@ export class Game {
     this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
     this.#handleKeyDown = this.#handleKeyDown.bind(this);
     this.#handleKeyUp = this.#handleKeyUp.bind(this);
+    this.#handlePointerDown = this.#handlePointerDown.bind(this);
   }
 
   #createInitialState() {
@@ -54,6 +55,8 @@ export class Game {
       prevAxisAngle: axisAngle,
       fps: 0,
       nodes,
+      selectedNodeId: null,
+      splitEffects: [],
     };
   }
 
@@ -73,6 +76,7 @@ export class Game {
     document.addEventListener('visibilitychange', this.#handleVisibilityChange);
     window.addEventListener('keydown', this.#handleKeyDown);
     window.addEventListener('keyup', this.#handleKeyUp);
+    this.renderer.canvas.addEventListener('pointerdown', this.#handlePointerDown);
 
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.#loop);
@@ -83,12 +87,56 @@ export class Game {
     document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
     window.removeEventListener('keydown', this.#handleKeyDown);
     window.removeEventListener('keyup', this.#handleKeyUp);
+    this.renderer.canvas.removeEventListener('pointerdown', this.#handlePointerDown);
     this.renderer.destroy();
 
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  #handlePointerDown(e) {
+    if (!this.stateManager.is(GameState.PLAYING)) return;
+
+    const rect = this.renderer.canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const cx = this.renderer.width / 2;
+    const cy = this.renderer.height / 2;
+    const baseRadius = Math.min(this.renderer.width, this.renderer.height) * 0.24;
+
+    for (const node of this.state.nodes) {
+      const pos = node.getPosition(cx, cy, baseRadius);
+      const dist = Math.hypot(px - pos.x, py - pos.y);
+      if (dist <= node.radius + 10) {
+        this.#triggerSharedSplit(node);
+        break;
+      }
+    }
+  }
+
+  #triggerSharedSplit(node) {
+    this.state.selectedNodeId = node.id;
+    node.cycleChargeState();
+
+    const particles = Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
+      return {
+        angle: a,
+        speed: 45 + Math.random() * 65,
+        size: 2.2 + Math.random() * 2.2,
+      };
+    });
+
+    this.state.splitEffects.push({
+      nodeAngle: node.angle,
+      mirroredAngle: 2 * this.state.axisAngle - node.angle,
+      radiusFactor: node.radiusFactor,
+      age: 0,
+      duration: 0.75,
+      particles,
+    });
   }
 
   #handleKeyDown(e) {
@@ -184,6 +232,15 @@ export class Game {
       node.update(dt);
       // Mirror polar angle across the symmetry axis: theta' = 2 * axisAngle - theta
       node.mirroredAngle = 2 * s.axisAngle - node.angle;
+    }
+
+    // Update shared split visual effects
+    for (let i = s.splitEffects.length - 1; i >= 0; i -= 1) {
+      const fx = s.splitEffects[i];
+      fx.age += dt;
+      if (fx.age >= fx.duration) {
+        s.splitEffects.splice(i, 1);
+      }
     }
   }
 }
