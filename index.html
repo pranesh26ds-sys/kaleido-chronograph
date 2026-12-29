@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaleido Chronograph</title>
+  <link rel="stylesheet" href="src/css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Loading Screen Overlay -->
+    <div id="loading-screen" role="status" aria-live="polite">
+      <div class="loader-content">
+        <div class="chrono-spinner" aria-hidden="true"></div>
+        <h1 class="game-title">Kaleido Chronograph</h1>
+        <p id="loading-status">Initializing...</p>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <span id="loading-percent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>
