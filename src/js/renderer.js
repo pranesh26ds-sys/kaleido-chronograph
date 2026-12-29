@@ -170,6 +170,19 @@ export class Renderer {
       }
       for (const node of state.nodes) {
         node.draw(ctx, cx, cy, baseRadius);
+        if (state.selectedNodeId === node.id) {
+          const pos = node.getPosition(cx, cy, baseRadius);
+          ctx.save();
+          ctx.strokeStyle = '#f6e05e';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([4, 4]);
+          ctx.shadowColor = '#f6e05e';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, node.radius + 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 

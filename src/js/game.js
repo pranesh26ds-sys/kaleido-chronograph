@@ -27,14 +27,26 @@ export class Game {
     this.frameCount = 0;
 
     this.state = this.#createInitialState();
-    this.input = { left: false, right: false };
+    this.input = {
+      left: false,
+      right: false,
+      nodeIn: false,
+      nodeOut: false,
+      nodeCCW: false,
+      nodeCW: false,
+    };
     this.axisRotateSpeed = 1.8;
+    this.draggingNode = null;
+    this.minRadiusFactor = 0.42;
+    this.maxRadiusFactor = 1.28;
 
     this.#loop = this.#loop.bind(this);
     this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
     this.#handleKeyDown = this.#handleKeyDown.bind(this);
     this.#handleKeyUp = this.#handleKeyUp.bind(this);
     this.#handlePointerDown = this.#handlePointerDown.bind(this);
+    this.#handlePointerMove = this.#handlePointerMove.bind(this);
+    this.#handlePointerUp = this.#handlePointerUp.bind(this);
   }
 
   #createInitialState() {
@@ -77,6 +89,8 @@ export class Game {
     window.addEventListener('keydown', this.#handleKeyDown);
     window.addEventListener('keyup', this.#handleKeyUp);
     this.renderer.canvas.addEventListener('pointerdown', this.#handlePointerDown);
+    window.addEventListener('pointermove', this.#handlePointerMove);
+    window.addEventListener('pointerup', this.#handlePointerUp);
 
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.#loop);
@@ -88,6 +102,8 @@ export class Game {
     window.removeEventListener('keydown', this.#handleKeyDown);
     window.removeEventListener('keyup', this.#handleKeyUp);
     this.renderer.canvas.removeEventListener('pointerdown', this.#handlePointerDown);
+    window.removeEventListener('pointermove', this.#handlePointerMove);
+    window.removeEventListener('pointerup', this.#handlePointerUp);
     this.renderer.destroy();
 
     if (this.rafId !== null) {
@@ -96,24 +112,85 @@ export class Game {
     }
   }
 
+  #getDialMetrics() {
+    const cx = this.renderer.width / 2;
+    const cy = this.renderer.height / 2;
+    const baseRadius = Math.min(this.renderer.width, this.renderer.height) * 0.24;
+    return { cx, cy, baseRadius };
+  }
+
+  #isValidNodePosition(targetNode, nextAngle, nextRadiusFactor) {
+    if (nextRadiusFactor < this.minRadiusFactor || nextRadiusFactor > this.maxRadiusFactor) {
+      return false;
+    }
+    const { cx, cy, baseRadius } = this.#getDialMetrics();
+    const tx = cx + Math.cos(nextAngle) * baseRadius * nextRadiusFactor;
+    const ty = cy + Math.sin(nextAngle) * baseRadius * nextRadiusFactor;
+
+    for (const other of this.state.nodes) {
+      if (other.id === targetNode.id) continue;
+      const op = other.getPosition(cx, cy, baseRadius);
+      const minDist = targetNode.radius + other.radius + 8;
+      if (Math.hypot(tx - op.x, ty - op.y) < minDist) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  #tryMoveNode(node, nextAngle, nextRadiusFactor) {
+    const clampedFactor = Math.max(
+      this.minRadiusFactor,
+      Math.min(this.maxRadiusFactor, nextRadiusFactor)
+    );
+    if (this.#isValidNodePosition(node, nextAngle, clampedFactor)) {
+      node.angle = nextAngle;
+      node.radiusFactor = clampedFactor;
+      node.mirroredAngle = 2 * this.state.axisAngle - node.angle;
+      return true;
+    }
+    return false;
+  }
+
   #handlePointerDown(e) {
     if (!this.stateManager.is(GameState.PLAYING)) return;
 
     const rect = this.renderer.canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    const cx = this.renderer.width / 2;
-    const cy = this.renderer.height / 2;
-    const baseRadius = Math.min(this.renderer.width, this.renderer.height) * 0.24;
+    const { cx, cy, baseRadius } = this.#getDialMetrics();
 
     for (const node of this.state.nodes) {
       const pos = node.getPosition(cx, cy, baseRadius);
       const dist = Math.hypot(px - pos.x, py - pos.y);
       if (dist <= node.radius + 10) {
+        this.draggingNode = node;
         this.#triggerSharedSplit(node);
-        break;
+        return;
       }
     }
+
+    this.state.selectedNodeId = null;
+  }
+
+  #handlePointerMove(e) {
+    if (!this.draggingNode || !this.stateManager.is(GameState.PLAYING)) return;
+
+    const rect = this.renderer.canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const { cx, cy, baseRadius } = this.#getDialMetrics();
+
+    const dx = px - cx;
+    const dy = py - cy;
+    const nextAngle = Math.atan2(dy, dx);
+    const nextRadiusFactor = Math.hypot(dx, dy) / Math.max(1, baseRadius);
+
+    this.#tryMoveNode(this.draggingNode, nextAngle, nextRadiusFactor);
+  }
+
+  #handlePointerUp() {
+    this.draggingNode = null;
   }
 
   #triggerSharedSplit(node) {
@@ -144,6 +221,14 @@ export class Game {
       this.input.left = true;
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       this.input.right = true;
+    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      this.input.nodeOut = true;
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      this.input.nodeIn = true;
+    } else if (e.key === 'q' || e.key === 'Q') {
+      this.input.nodeCCW = true;
+    } else if (e.key === 'e' || e.key === 'E') {
+      this.input.nodeCW = true;
     }
   }
 
@@ -152,6 +237,14 @@ export class Game {
       this.input.left = false;
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       this.input.right = false;
+    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      this.input.nodeOut = false;
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      this.input.nodeIn = false;
+    } else if (e.key === 'q' || e.key === 'Q') {
+      this.input.nodeCCW = false;
+    } else if (e.key === 'e' || e.key === 'E') {
+      this.input.nodeCW = false;
     }
   }
 
@@ -226,6 +319,23 @@ export class Game {
     if (this.input.right) dir += 1;
     if (dir !== 0) {
       s.axisAngle += dir * this.axisRotateSpeed * dt;
+    }
+
+    // Keyboard movement controls for the currently selected node (W/S radial, Q/E angular)
+    if (s.selectedNodeId) {
+      const selected = s.nodes.find((n) => n.id === s.selectedNodeId);
+      if (selected) {
+        let nextAngle = selected.angle;
+        let nextFactor = selected.radiusFactor;
+        if (this.input.nodeCCW) nextAngle -= 1.6 * dt;
+        if (this.input.nodeCW) nextAngle += 1.6 * dt;
+        if (this.input.nodeOut) nextFactor += 0.9 * dt;
+        if (this.input.nodeIn) nextFactor -= 0.9 * dt;
+
+        if (nextAngle !== selected.angle || nextFactor !== selected.radiusFactor) {
+          this.#tryMoveNode(selected, nextAngle, nextFactor);
+        }
+      }
     }
 
     for (const node of s.nodes) {
