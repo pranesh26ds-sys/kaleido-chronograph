@@ -104,6 +104,8 @@ export class Game {
       syncCharge: 0,
       syncRails: 0,
       syncSymmetry: 0,
+      stability: 100,
+      lastAction: 'Ready',
       connections: nodes.map((node, idx) => ({
         from: node.id,
         to: nodes[(idx + 1) % nodes.length].id,
@@ -124,12 +126,18 @@ export class Game {
     if (distToBeat <= 0.09) {
       this.state.judgmentText = 'PERFECT';
       this.state.judgmentColor = '#4fd1c5';
+      this.state.stability = Math.min(100, this.state.stability + 4);
+      this.state.lastAction = 'Perfect Beat!';
     } else if (distToBeat <= 0.2) {
       this.state.judgmentText = 'GOOD';
       this.state.judgmentColor = '#f6e05e';
+      this.state.stability = Math.min(100, this.state.stability + 1);
+      this.state.lastAction = 'Good Timing';
     } else {
       this.state.judgmentText = 'MISSED';
       this.state.judgmentColor = '#f56565';
+      this.state.stability = Math.max(0, this.state.stability - 8);
+      this.state.lastAction = 'Missed Beat';
     }
     this.state.judgmentTimer = 0.85;
   }
@@ -301,6 +309,8 @@ export class Game {
   #showWarning(message) {
     this.state.warningText = message;
     this.state.warningTimer = 2.0;
+    this.state.stability = Math.max(0, this.state.stability - 5);
+    this.state.lastAction = 'Conflict!';
   }
 
   #hasChargeConflictOnRail(targetNode, railId, chargeState) {

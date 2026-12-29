@@ -42,6 +42,34 @@ async function init() {
   const game = new Game(canvas, stateManager);
   game.start();
 
+  // Live HUD updates for BPM, Sync Progress, Stability, and Action/Sync indicators
+  const hudBpm = document.getElementById('hud-bpm');
+  const hudSync = document.getElementById('hud-sync');
+  const hudSyncBar = document.getElementById('hud-sync-bar');
+  const hudStability = document.getElementById('hud-stability');
+  const hudStabilityBar = document.getElementById('hud-stability-bar');
+  const hudAction = document.getElementById('hud-action');
+  const hudSyncDot = document.getElementById('hud-sync-dot');
+
+  const updateHud = () => {
+    if (stateManager.is(GameState.PLAYING)) {
+      const s = game.state;
+      if (hudBpm) hudBpm.textContent = String(s.bpm);
+      if (hudSync) hudSync.textContent = `${s.syncProgress}%`;
+      if (hudSyncBar) hudSyncBar.style.width = `${s.syncProgress}%`;
+      if (hudStability) hudStability.textContent = `${Math.round(s.stability)}%`;
+      if (hudStabilityBar) hudStabilityBar.style.width = `${Math.round(s.stability)}%`;
+      if (hudAction) hudAction.textContent = s.lastAction || 'Ready';
+      if (hudSyncDot) {
+        const scale = 1 + (s.beatPulse ?? 0) * 0.6;
+        hudSyncDot.style.transform = `scale(${scale.toFixed(2)})`;
+        hudSyncDot.style.backgroundColor = s.stability < 40 ? '#f56565' : '#4fd1c5';
+      }
+    }
+    requestAnimationFrame(updateHud);
+  };
+  requestAnimationFrame(updateHud);
+
   const unlockedLevels = loadUnlockedLevels();
   let currentLevel = LEVELS[0];
 

@@ -97,6 +97,30 @@
         <button id="btn-pause" class="btn btn-hud" type="button">Pause</button>
         <span id="hud-level-label" class="hud-level-label">Level I · Dawn Dial</span>
       </div>
+
+      <div class="hud-stats" aria-label="Game Stats">
+        <div class="hud-stat">
+          <span class="hud-stat-label">BPM</span>
+          <span id="hud-bpm" class="hud-stat-value">96</span>
+        </div>
+        <div class="hud-stat hud-stat-wide">
+          <span class="hud-stat-label">Progress <strong id="hud-sync">0%</strong></span>
+          <div class="hud-mini-track">
+            <div id="hud-sync-bar" class="hud-mini-fill hud-fill-sync"></div>
+          </div>
+        </div>
+        <div class="hud-stat hud-stat-wide">
+          <span class="hud-stat-label">Stability <strong id="hud-stability">100%</strong></span>
+          <div class="hud-mini-track">
+            <div id="hud-stability-bar" class="hud-mini-fill hud-fill-stability"></div>
+          </div>
+        </div>
+        <div class="hud-indicator">
+          <span id="hud-sync-dot" class="hud-sync-dot" aria-hidden="true"></span>
+          <span id="hud-action" class="hud-action-text">Ready</span>
+        </div>
+      </div>
+
       <div class="hud-debug">
         <button id="btn-demo-victory" class="btn btn-hud btn-accent" type="button">Victory</button>
         <button id="btn-demo-defeat" class="btn btn-hud btn-danger" type="button">Defeat</button>
