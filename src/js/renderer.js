@@ -1,0 +1,178 @@
+/**
+ * HTML5 Canvas rendering system with DPR scaling, responsive resizing,
+ * and helper primitives for smooth interpolated drawing.
+ */
+export class Renderer {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   */
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = 0;
+    this.height = 0;
+    this.dpr = 1;
+
+    this.resize = this.resize.bind(this);
+    this.resizeObserver = null;
+  }
+
+  /**
+   * Starts observing container/window size changes.
+   */
+  init() {
+    this.resize();
+    window.addEventListener('resize', this.resize);
+
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this.resizeObserver = new ResizeObserver(this.resize);
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
+  }
+
+  /**
+   * Cleans up resize listeners.
+   */
+  destroy() {
+    window.removeEventListener('resize', this.resize);
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+  }
+
+  /**
+   * Syncs canvas backing buffer to display size * devicePixelRatio for sharp rendering.
+   */
+  resize() {
+    const parent = this.canvas.parentElement;
+    const rect = parent
+      ? parent.getBoundingClientRect()
+      : { width: window.innerWidth, height: window.innerHeight };
+
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.width = Math.max(1, Math.floor(rect.width));
+    this.height = Math.max(1, Math.floor(rect.height));
+
+    this.canvas.width = Math.floor(this.width * this.dpr);
+    this.canvas.height = Math.floor(this.height * this.dpr);
+    this.canvas.style.width = `${this.width}px`;
+    this.canvas.style.height = `${this.height}px`;
+
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  clear() {
+    this.ctx.clearRect(0, 0, this.width, this.height);
+  }
+
+  /**
+   * Renders a full frame using interpolated state for smooth animation.
+   * @param {object} state
+   * @param {number} alpha Interpolation factor in [0, 1] between previous and current tick.
+   */
+  render(state, alpha = 1) {
+    const { ctx, width, height } = this;
+    const cx = width / 2;
+    const cy = height / 2;
+    const baseRadius = Math.min(width, height) * 0.24;
+
+    const elapsed = state.prevElapsed + (state.elapsed - state.prevElapsed) * alpha;
+    const outerAngle = state.prevOuterAngle + (state.outerAngle - state.prevOuterAngle) * alpha;
+    const innerAngle = state.prevInnerAngle + (state.innerAngle - state.prevInnerAngle) * alpha;
+    const pulse = 1 + Math.sin(elapsed * 2.2) * 0.03;
+
+    this.clear();
+    this.#drawBackground(cx, cy, Math.max(width, height) * 0.7);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Outer glow ring
+    ctx.strokeStyle = 'rgba(79, 209, 197, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseRadius * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner counter-rotating ring
+    ctx.strokeStyle = 'rgba(159, 122, 234, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseRadius * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Tick marks around outer dial
+    const ticks = 24;
+    for (let i = 0; i < ticks; i += 1) {
+      const angle = (i / ticks) * Math.PI * 2;
+      const isMajor = i % 6 === 0;
+      const inner = baseRadius - (isMajor ? 14 : 7);
+      ctx.strokeStyle = isMajor ? 'rgba(79, 209, 197, 0.75)' : 'rgba(148, 163, 184, 0.3)';
+      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+      ctx.lineTo(Math.cos(angle) * baseRadius, Math.sin(angle) * baseRadius);
+      ctx.stroke();
+    }
+
+    // Orbiting kaleido nodes (outer)
+    const nodeCount = 6;
+    for (let i = 0; i < nodeCount; i += 1) {
+      const a = outerAngle + (i / nodeCount) * Math.PI * 2;
+      const x = Math.cos(a) * baseRadius * pulse;
+      const y = Math.sin(a) * baseRadius * pulse;
+      this.#drawCircle(x, y, 4.5, '#4fd1c5');
+    }
+
+    // Orbiting nodes (inner, counter-rotating)
+    for (let i = 0; i < nodeCount; i += 1) {
+      const a = innerAngle + (i / nodeCount) * Math.PI * 2;
+      const x = Math.cos(a) * baseRadius * 0.72;
+      const y = Math.sin(a) * baseRadius * 0.72;
+      this.#drawCircle(x, y, 3.5, '#9f7aea');
+    }
+
+    // Primary chronograph hand
+    ctx.strokeStyle = '#9f7aea';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(
+      Math.cos(outerAngle - Math.PI / 2) * (baseRadius * 0.65),
+      Math.sin(outerAngle - Math.PI / 2) * (baseRadius * 0.65)
+    );
+    ctx.stroke();
+
+    // Center hub
+    this.#drawCircle(0, 0, 6, '#4fd1c5');
+    ctx.restore();
+
+    // Caption & subtle FPS readout
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '500 18px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('Kaleido Chronograph', cx, cy + baseRadius + 46);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(`${this.width}×${this.height} @ ${state.fps} FPS`, cx, cy + baseRadius + 70);
+  }
+
+  #drawBackground(cx, cy, radius) {
+    const { ctx, width, height } = this;
+    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    gradient.addColorStop(0, '#161b33');
+    gradient.addColorStop(1, '#090b14');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  #drawCircle(x, y, r, color) {
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, r, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+}

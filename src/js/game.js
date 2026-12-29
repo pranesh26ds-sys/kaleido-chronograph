@@ -1,124 +1,133 @@
+import { Renderer } from './renderer.js';
+
 /**
- * Main Game class managing the canvas, resize handling, and animation loop.
+ * Main Game controller with a fixed-timestep requestAnimationFrame loop
+ * and interpolated rendering for smooth animation across refresh rates.
  */
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
    */
   constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.width = 0;
-    this.height = 0;
-    this.dpr = 1;
+    this.renderer = new Renderer(canvas);
+
+    this.fixedStep = 1 / 60;
+    this.maxFrameDelta = 0.1;
+    this.accumulator = 0;
 
     this.running = false;
+    this.paused = false;
     this.lastTime = 0;
-    this.elapsed = 0;
     this.rafId = null;
 
-    this.#handleResize = this.#handleResize.bind(this);
+    this.fpsTimer = 0;
+    this.frameCount = 0;
+
+    this.state = {
+      elapsed: 0,
+      prevElapsed: 0,
+      outerAngle: 0,
+      prevOuterAngle: 0,
+      innerAngle: 0,
+      prevInnerAngle: 0,
+      fps: 0,
+    };
+
     this.#loop = this.#loop.bind(this);
-  }
-
-  #handleResize() {
-    this.dpr = window.devicePixelRatio || 1;
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
-
-    this.canvas.width = Math.floor(this.width * this.dpr);
-    this.canvas.height = Math.floor(this.height * this.dpr);
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.#handleVisibilityChange = this.#handleVisibilityChange.bind(this);
   }
 
   start() {
     if (this.running) return;
     this.running = true;
-    this.#handleResize();
-    window.addEventListener('resize', this.#handleResize);
+    this.paused = false;
+
+    this.renderer.init();
+    document.addEventListener('visibilitychange', this.#handleVisibilityChange);
+
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.#loop);
   }
 
   stop() {
     this.running = false;
-    window.removeEventListener('resize', this.#handleResize);
+    document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
+    this.renderer.destroy();
+
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
   }
 
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    if (!this.running || !this.paused) return;
+    this.paused = false;
+    this.lastTime = performance.now();
+    this.accumulator = 0;
+  }
+
+  #handleVisibilityChange() {
+    if (document.hidden) {
+      this.pause();
+    } else {
+      this.resume();
+    }
+  }
+
   #loop(now) {
     if (!this.running) return;
-    const dt = Math.min((now - this.lastTime) / 1000, 0.1);
+
+    const rawDelta = (now - this.lastTime) / 1000;
     this.lastTime = now;
 
-    this.update(dt);
-    this.render();
+    if (!this.paused) {
+      const frameDelta = Math.min(Math.max(rawDelta, 0), this.maxFrameDelta);
+      this.accumulator += frameDelta;
+
+      while (this.accumulator >= this.fixedStep) {
+        this.update(this.fixedStep);
+        this.accumulator -= this.fixedStep;
+      }
+
+      this.#updateFps(frameDelta);
+
+      const alpha = this.accumulator / this.fixedStep;
+      this.renderer.render(this.state, alpha);
+    }
 
     this.rafId = requestAnimationFrame(this.#loop);
   }
 
-  update(dt) {
-    this.elapsed += dt;
+  #updateFps(dt) {
+    this.fpsTimer += dt;
+    this.frameCount += 1;
+
+    if (this.fpsTimer >= 0.5) {
+      this.state.fps = Math.round(this.frameCount / this.fpsTimer);
+      this.fpsTimer = 0;
+      this.frameCount = 0;
+    }
   }
 
-  render() {
-    const { ctx, width, height, elapsed } = this;
-    ctx.clearRect(0, 0, width, height);
+  /**
+   * Fixed-timestep simulation update.
+   * @param {number} dt Delta time in seconds.
+   */
+  update(dt) {
+    const s = this.state;
 
-    const cx = width / 2;
-    const cy = height / 2;
-    const radius = Math.min(width, height) * 0.22;
+    // Save previous values for smooth interpolation
+    s.prevElapsed = s.elapsed;
+    s.prevOuterAngle = s.outerAngle;
+    s.prevInnerAngle = s.innerAngle;
 
-    // Subtle placeholder chronograph dial
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    ctx.strokeStyle = 'rgba(79, 209, 197, 0.25)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Tick marks
-    const ticks = 12;
-    for (let i = 0; i < ticks; i += 1) {
-      const angle = (i / ticks) * Math.PI * 2;
-      const inner = radius - 10;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-      ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-      ctx.stroke();
-    }
-
-    // Rotating hand
-    const handAngle = elapsed * 1.2 - Math.PI / 2;
-    ctx.strokeStyle = '#9f7aea';
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(handAngle) * (radius - 20), Math.sin(handAngle) * (radius - 20));
-    ctx.stroke();
-
-    // Center dot
-    ctx.fillStyle = '#4fd1c5';
-    ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-
-    // Title caption
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '500 18px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Kaleido Chronograph', cx, cy + radius + 42);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('Game engine initialized', cx, cy + radius + 66);
+    s.elapsed += dt;
+    s.outerAngle += dt * 0.9;
+    s.innerAngle -= dt * 1.3;
   }
 }
