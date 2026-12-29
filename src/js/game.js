@@ -93,6 +93,10 @@ export class Game {
       judgmentText: '',
       judgmentColor: '#4fd1c5',
       judgmentTimer: 0,
+      syncProgress: 0,
+      syncCharge: 0,
+      syncRails: 0,
+      syncSymmetry: 0,
     };
   }
 
@@ -401,6 +405,36 @@ export class Game {
     }
   }
 
+  #evaluateSynchronization() {
+    const s = this.state;
+    const total = Math.max(1, s.nodes.length);
+
+    // 1. Node charge score (average charge level 0..1)
+    const chargeSum = s.nodes.reduce((sum, n) => sum + n.charge, 0);
+    s.syncCharge = chargeSum / total;
+
+    // 2. Rail validity score (fraction of nodes on rails with no duplicate charge conflict)
+    const validRailNodes = s.nodes.filter(
+      (n) => n.railId && !this.#hasChargeConflictOnRail(n, n.railId, n.chargeState)
+    ).length;
+    s.syncRails = validRailNodes / total;
+
+    // 3. Symmetry alignment score (average cosine proximity of node to its mirrored counterpart)
+    let symSum = 0;
+    for (const node of s.nodes) {
+      const mirroredAngle = 2 * s.axisAngle - node.angle;
+      const diff = Math.abs(Math.sin(mirroredAngle - node.angle));
+      symSum += 1 - diff * 0.5;
+    }
+    s.syncSymmetry = symSum / total;
+
+    // Combined synchronization progress (0..100)
+    const targetSync = Math.round(
+      (s.syncCharge * 0.4 + s.syncRails * 0.35 + s.syncSymmetry * 0.25) * 100
+    );
+    s.syncProgress = Math.max(0, Math.min(100, targetSync));
+  }
+
   /**
    * Fixed-timestep simulation update.
    * @param {number} dt Delta time in seconds.
@@ -425,6 +459,7 @@ export class Game {
       s.beatTimer -= beatDuration;
       s.beatCount += 1;
       s.beatPulse = 1;
+      this.#evaluateSynchronization();
     }
     s.beatPhase = s.beatTimer / beatDuration;
     s.beatPulse = Math.max(0, s.beatPulse - dt * 3.2);

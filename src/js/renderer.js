@@ -241,6 +241,47 @@ export class Renderer {
       ctx.fillText(state.warningText, cx, cy + baseRadius + 96);
       ctx.restore();
     }
+
+    // Synchronization progress bar
+    this.#drawSyncProgress(cx, height - 48, state);
+  }
+
+  #drawSyncProgress(cx, y, state) {
+    const { ctx } = this;
+    const pct = state.syncProgress ?? 0;
+    const barW = Math.min(300, this.width * 0.72);
+    const barH = 8;
+    const x = cx - barW / 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `SYNC ${pct}%  ·  Charge ${Math.round((state.syncCharge ?? 0) * 100)}%  ·  Rails ${Math.round((state.syncRails ?? 0) * 100)}%  ·  Sym ${Math.round((state.syncSymmetry ?? 0) * 100)}%`,
+      cx,
+      y - 10
+    );
+
+    // Track
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, 4);
+    ctx.fill();
+
+    // Fill
+    if (pct > 0) {
+      const grad = ctx.createLinearGradient(x, y, x + barW, y);
+      grad.addColorStop(0, '#4fd1c5');
+      grad.addColorStop(1, '#9f7aea');
+      ctx.fillStyle = grad;
+      ctx.shadowColor = '#4fd1c5';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.roundRect(x, y, (barW * pct) / 100, barH, 4);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   #drawBeatIndicator(cx, cy, baseRadius, state) {
