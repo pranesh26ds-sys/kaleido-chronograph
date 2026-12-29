@@ -1,6 +1,7 @@
 import { Renderer } from './renderer.js';
 import { GameState } from './states.js';
 import { ChargeState, createRelayNodes } from './relayNode.js';
+import { AudioEngine } from './audio.js';
 
 const RAILS = [
   { id: 1, label: 'Inner', radiusFactor: 0.62 },
@@ -20,6 +21,7 @@ export class Game {
   constructor(canvas, stateManager) {
     this.renderer = new Renderer(canvas);
     this.stateManager = stateManager;
+    this.audio = new AudioEngine();
 
     this.fixedStep = 1 / 60;
     this.maxFrameDelta = 0.1;
@@ -146,16 +148,19 @@ export class Game {
       this.state.judgmentColor = '#4fd1c5';
       this.state.stability = Math.min(100, this.state.stability + 4);
       this.state.lastAction = 'Perfect Beat!';
+      this.audio.playJudgment('PERFECT');
     } else if (distToBeat <= 0.2) {
       this.state.judgmentText = 'GOOD';
       this.state.judgmentColor = '#f6e05e';
       this.state.stability = Math.min(100, this.state.stability + 1);
       this.state.lastAction = 'Good Timing';
+      this.audio.playJudgment('GOOD');
     } else {
       this.state.judgmentText = 'MISSED';
       this.state.judgmentColor = '#f56565';
       this.state.stability = Math.max(0, this.state.stability - 8);
       this.state.lastAction = 'Missed Beat';
+      this.audio.playJudgment('MISSED');
     }
     this.state.judgmentTimer = 0.85;
   }
@@ -291,6 +296,8 @@ export class Game {
   }
 
   #triggerSharedSplit(node) {
+    this.audio.unlock();
+    this.audio.playSplit();
     this.state.selectedNodeId = node.id;
     node.cycleChargeState();
     this.evaluateBeatTiming();
@@ -532,6 +539,7 @@ export class Game {
       s.beatTimer -= beatDuration;
       s.beatCount += 1;
       s.beatPulse = 1;
+      this.audio.playBeatTick(s.beatCount);
       this.#evaluateSynchronization();
     }
     s.beatPhase = s.beatTimer / beatDuration;

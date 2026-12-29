@@ -157,6 +157,26 @@ async function init() {
   document.getElementById('btn-menu-victory')?.addEventListener('click', goToMenu);
   document.getElementById('btn-menu-defeat')?.addEventListener('click', goToMenu);
 
+  // Settings controls wired to procedural AudioEngine
+  document.getElementById('setting-sfx')?.addEventListener('change', (e) => {
+    game.audio.setSfxEnabled(e.target.checked);
+  });
+  document.getElementById('setting-volume')?.addEventListener('input', (e) => {
+    game.audio.unlock();
+    game.audio.setVolume(Number(e.target.value) / 100);
+  });
+
+  // Unlock audio on first user interaction & play victory/defeat fanfares
+  stateManager.subscribe((nextState) => {
+    if (nextState === GameState.PLAYING) {
+      game.audio.unlock();
+    } else if (nextState === GameState.VICTORY) {
+      game.audio.playVictory();
+    } else if (nextState === GameState.DEFEAT) {
+      game.audio.playDefeat();
+    }
+  });
+
   // Automatically unlock next level & configure Victory screen on completion
   const nextLevelBtn = document.getElementById('btn-next-level');
   stateManager.subscribe((nextState) => {
