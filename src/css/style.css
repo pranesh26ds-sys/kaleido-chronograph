@@ -536,3 +536,59 @@ body {
   border-color: rgba(245, 101, 101, 0.45);
   color: var(--accent-danger);
 }
+
+/* Responsive layout for tablets and mobile screens */
+@media (max-width: 720px) {
+  .hud-overlay {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .hud-stats {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hud-stat {
+    min-width: 56px;
+    padding: 0.3rem 0.55rem;
+  }
+
+  .hud-stat-wide {
+    min-width: 96px;
+  }
+
+  .hud-level-label {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.5rem;
+  }
+
+  .screen-card {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .game-title {
+    font-size: 1.4rem;
+  }
+
+  .screen-heading {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .levels-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hud-debug {
+    gap: 0.35rem;
+  }
+
+  .btn-hud {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}
