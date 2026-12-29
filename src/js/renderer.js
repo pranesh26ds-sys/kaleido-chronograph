@@ -1,3 +1,5 @@
+import { RoseWindow } from './roseWindow.js';
+
 /**
  * HTML5 Canvas rendering system with DPR scaling, responsive resizing,
  * and helper primitives for smooth interpolated drawing.
@@ -12,6 +14,7 @@ export class Renderer {
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
+    this.roseWindow = new RoseWindow();
 
     this.resize = this.resize.bind(this);
     this.resizeObserver = null;
@@ -84,6 +87,7 @@ export class Renderer {
 
     this.clear();
     this.#drawBackground(cx, cy, Math.max(width, height) * 0.7);
+    this.roseWindow.draw(ctx, cx, cy, Math.min(width, height) * 0.43, elapsed);
 
     ctx.save();
     ctx.translate(cx, cy);
