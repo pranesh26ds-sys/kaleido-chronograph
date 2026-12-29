@@ -1,5 +1,6 @@
 import { Renderer } from './renderer.js';
 import { GameState } from './states.js';
+import { createRelayNodes } from './relayNode.js';
 
 /**
  * Main Game controller with a fixed-timestep requestAnimationFrame loop
@@ -40,6 +41,7 @@ export class Game {
       innerAngle: 0,
       prevInnerAngle: 0,
       fps: 0,
+      nodes: createRelayNodes(6),
     };
   }
 
@@ -136,5 +138,9 @@ export class Game {
     s.elapsed += dt;
     s.outerAngle += dt * 0.9;
     s.innerAngle -= dt * 1.3;
+
+    for (const node of s.nodes) {
+      node.update(dt);
+    }
   }
 }

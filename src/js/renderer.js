@@ -153,6 +153,13 @@ export class Renderer {
     this.#drawCircle(0, 0, 6, '#4fd1c5');
     ctx.restore();
 
+    // Relay nodes positioned around the dial
+    if (Array.isArray(state.nodes)) {
+      for (const node of state.nodes) {
+        node.draw(ctx, cx, cy, baseRadius);
+      }
+    }
+
     // Caption & subtle FPS readout
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e2e8f0';
