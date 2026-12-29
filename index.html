@@ -23,20 +23,80 @@
       </div>
     </section>
 
-    <!-- Main Menu Screen -->
-    <section id="menu-screen" class="screen-overlay" data-screen="menu" aria-label="Main Menu">
-      <div class="screen-card">
+    <!-- Main Menu Screen (with sub-panels) -->
+    <section id="menu-screen" class="screen-overlay backdrop" data-screen="menu" aria-label="Main Menu">
+      <!-- Home Panel -->
+      <div class="screen-card menu-panel active" data-menu-panel="home">
         <h1 class="game-title">Kaleido Chronograph</h1>
         <p class="screen-subtitle">Master the rhythm of the dial</p>
         <div class="button-group">
-          <button id="btn-start" class="btn btn-primary" type="button">Start Game</button>
+          <button id="btn-start" class="btn btn-primary" type="button">Play</button>
+          <button class="btn btn-secondary" type="button" data-open-panel="levels">Level Selection</button>
+          <button class="btn btn-secondary" type="button" data-open-panel="instructions">Instructions</button>
+          <button class="btn btn-secondary" type="button" data-open-panel="settings">Settings</button>
+          <button class="btn btn-ghost" type="button" data-open-panel="credits">Credits</button>
         </div>
+      </div>
+
+      <!-- Level Selection Panel -->
+      <div class="screen-card screen-card-wide menu-panel" data-menu-panel="levels">
+        <h2 class="screen-heading">Level Selection</h2>
+        <p class="screen-subtitle">Choose an unlocked dial or unlock the next challenge</p>
+        <div id="levels-grid" class="levels-grid"></div>
+        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+      </div>
+
+      <!-- Instructions Panel -->
+      <div class="screen-card menu-panel" data-menu-panel="instructions">
+        <h2 class="screen-heading">Instructions</h2>
+        <ul class="instructions-list">
+          <li>Watch the rotating chronograph hand and orbiting stained-glass nodes.</li>
+          <li>Use <strong>Pause</strong> or press <strong>Esc / P</strong> anytime to freeze the dial.</li>
+          <li>Complete a level to achieve <strong>Victory</strong> and unlock the next dial.</li>
+          <li>Use the HUD buttons during gameplay to test Victory and Defeat states.</li>
+        </ul>
+        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+      </div>
+
+      <!-- Settings Panel -->
+      <div class="screen-card menu-panel" data-menu-panel="settings">
+        <h2 class="screen-heading">Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="setting-sfx" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Ambient Glow Effects</span>
+            <input id="setting-glow" type="checkbox" checked />
+          </label>
+          <label class="setting-row setting-range">
+            <span>Master Volume</span>
+            <input id="setting-volume" type="range" min="0" max="100" value="75" />
+          </label>
+          <button id="btn-reset-progress" class="btn btn-secondary btn-small" type="button">Reset Level Unlocks</button>
+        </div>
+        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
+      </div>
+
+      <!-- Credits Panel -->
+      <div class="screen-card menu-panel" data-menu-panel="credits">
+        <h2 class="screen-heading">Credits</h2>
+        <div class="credits-list">
+          <p><strong>Design &amp; Concept</strong><br />Kaleido Chronograph Team</p>
+          <p><strong>Graphics &amp; Engine</strong><br />HTML5 Canvas &amp; Vanilla JavaScript</p>
+          <p><strong>Inspiration</strong><br />Stained-glass rose windows &amp; mechanical timepieces</p>
+        </div>
+        <button class="btn btn-ghost btn-back" type="button" data-open-panel="home">Back to Menu</button>
       </div>
     </section>
 
     <!-- Playing HUD Overlay -->
     <div id="hud-overlay" class="hud-overlay" data-screen="playing" aria-label="Game Controls">
-      <button id="btn-pause" class="btn btn-hud" type="button">Pause</button>
+      <div class="hud-left">
+        <button id="btn-pause" class="btn btn-hud" type="button">Pause</button>
+        <span id="hud-level-label" class="hud-level-label">Level I · Dawn Dial</span>
+      </div>
       <div class="hud-debug">
         <button id="btn-demo-victory" class="btn btn-hud btn-accent" type="button">Victory</button>
         <button id="btn-demo-defeat" class="btn btn-hud btn-danger" type="button">Defeat</button>
@@ -60,7 +120,7 @@
     <section id="victory-screen" class="screen-overlay backdrop" data-screen="victory" aria-label="Victory">
       <div class="screen-card">
         <h2 class="screen-heading heading-victory">Victory</h2>
-        <p class="screen-subtitle">The chronograph is harmonized.</p>
+        <p id="victory-subtitle" class="screen-subtitle">The chronograph is harmonized.</p>
         <div class="button-group">
           <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
           <button id="btn-menu-victory" class="btn btn-ghost" type="button">Main Menu</button>
